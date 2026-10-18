@@ -25,3 +25,8 @@ export async function createItem(item: CreateItem): Promise<Item> {
   if (!res.ok) throw new Error(`Failed to save item (${res.status})`)
   return res.json()
 }
+
+export async function deleteItem(id: number): Promise<void> {
+  const res = await fetch(`/api/items/${id}`, { method: 'DELETE' })
+  if (!res.ok) throw new Error(`Failed to delete item (${res.status})`)
+}

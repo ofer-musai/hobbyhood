@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { createItem, getItems, type Item } from '../api'
+import { createItem, deleteItem, getItems, type Item } from '../api'
 
 export default function DetailsPage() {
   const [items, setItems] = useState<Item[]>([])
@@ -23,6 +23,17 @@ export default function DetailsPage() {
       setItems((prev) => [created, ...prev])
       setName('')
       setDescription('')
+      setError(null)
+    } catch (err) {
+      setError((err as Error).message)
+    }
+  }
+
+  async function handleDelete(item: Item) {
+    if (!confirm(`Delete "${item.name}"?`)) return
+    try {
+      await deleteItem(item.id)
+      setItems((prev) => prev.filter((i) => i.id !== item.id))
       setError(null)
     } catch (err) {
       setError((err as Error).message)
@@ -64,6 +75,7 @@ export default function DetailsPage() {
               <th>Name</th>
               <th>Description</th>
               <th>Created</th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
@@ -73,6 +85,11 @@ export default function DetailsPage() {
                 <td>{item.name}</td>
                 <td>{item.description}</td>
                 <td>{new Date(item.createdAt).toLocaleString()}</td>
+                <td>
+                  <button type="button" onClick={() => handleDelete(item)}>
+                    Delete
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>

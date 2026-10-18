@@ -32,4 +32,11 @@ public class ItemsController(AppDbContext db) : ControllerBase
         await db.SaveChangesAsync();
         return CreatedAtAction(nameof(GetById), new { id = item.Id }, item);
     }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var deleted = await db.Items.Where(i => i.Id == id).ExecuteDeleteAsync();
+        return deleted == 0 ? NotFound() : NoContent();
+    }
 }
