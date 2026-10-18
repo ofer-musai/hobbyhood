@@ -28,6 +28,7 @@ public class GroupMeetup
     public int GroupId { get; set; }
     public int ProposedById { get; set; }
     public DateTime StartsAtUtc { get; set; }
+    public string TimeZoneId { get; set; } = "UTC";
     public int DurationMinutes { get; set; } = 60;
     public string Notes { get; set; } = "";
     public string Status { get; set; } = "proposed";

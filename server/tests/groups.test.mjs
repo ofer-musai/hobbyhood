@@ -16,7 +16,7 @@ before(async () => {
   const executable = process.env.DOTNET_ROOT
     ? join(process.env.DOTNET_ROOT, process.platform === 'win32' ? 'dotnet.exe' : 'dotnet')
     : existsSync(localDotnet) ? localDotnet : 'dotnet'
-  server = spawn(executable, [join(serverFolder, 'bin', 'Debug', 'net8.0', 'BaseWebApp.Server.dll'), '--urls', 'http://127.0.0.1:0'], {
+  server = spawn(executable, [process.env.COMMUNITY_TEST_SERVER_DLL ?? join(serverFolder, 'bin', 'Debug', 'net8.0', 'BaseWebApp.Server.dll'), '--urls', 'http://127.0.0.1:0'], {
     cwd: serverFolder,
     env: { ...process.env, ASPNETCORE_ENVIRONMENT: 'Development', ConnectionStrings__Community: `Data Source=${join(temporaryFolder, 'community.db')}`,
       Logging__LogLevel__Default: 'Warning', 'Logging__LogLevel__Microsoft.Hosting.Lifetime': 'Information' },
@@ -103,6 +103,7 @@ test('group discovery, ownership, membership, meetings, chat, and accounts', asy
     await owner('groups', 'POST', { ...group, hobby: 'Unknown' }, 400)
     await owner('groups', 'POST', { ...group, latitude: 100 }, 400)
     await owner('groups', 'POST', { ...group, timeOptions: [{ ...time, startsAt: '2020-01-01T00:00:00Z' }] }, 400)
+    await owner('groups', 'POST', { ...group, timeOptions: [time, { ...time, startsAt: new Date(Date.parse(time.startsAt) + 7 * 86400000).toISOString() }] }, 400)
     groupId = (await owner('groups', 'POST', group)).id
     const created = await owner(`groups/${groupId}`)
     assert.equal(created.group.membershipStatus, 'owner')
@@ -148,6 +149,11 @@ test('group discovery, ownership, membership, meetings, chat, and accounts', asy
     await member(`groups/${groupId}/meetups/${proposal.id}/respond`, 'POST', { action: 'cancel', revision: 1 })
     await outsider(`groups/${groupId}/meetups/${original.id}/rsvp`, 'PUT', { going: true }, 403)
     await member(`groups/${groupId}/meetups`, 'POST', time, 409)
+    await member(`groups/${groupId}/meetups`, 'POST', { ...time, startsAt: new Date(Date.parse(time.startsAt) + 7 * 86400000).toISOString() }, 409)
+    await member(`groups/${groupId}/meetups`, 'POST', { ...time, timeZoneId: 'Invalid/Zone' }, 400)
+    const recurring = (await owner(`groups/${groupId}/meetups`)).find(meeting => meeting.id === original.id)
+    assert.equal(recurring.timeZoneId, 'UTC')
+    assert.ok(Date.parse(recurring.startsAtUtc) > Date.now())
   })
 
   await context.test('chat is private, paginated, persistent, and moderated by author or owner', async () => {

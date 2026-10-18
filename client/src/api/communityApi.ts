@@ -22,6 +22,7 @@ export interface ProfileInput {
 export interface GroupTime {
   id: number
   startsAtUtc: string
+  timeZoneId: string
   durationMinutes: number
   status: 'proposed' | 'confirmed' | 'cancelled'
 }

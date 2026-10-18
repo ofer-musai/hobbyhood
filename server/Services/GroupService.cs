@@ -42,13 +42,16 @@ public class GroupService(IGroupRepository repository, IProfileRepository profil
             || request.TimeOptions.Select(time => time.StartsAt).Distinct().Count() != request.TimeOptions.Count)
             throw new CommunityException(CommunityError.Invalid, "Add 1 to 8 different candidate meeting times.");
         foreach (var time in request.TimeOptions) ValidateTime(time);
+        var weeklyTimes = request.TimeOptions.Select(time => new GroupMeetup { StartsAtUtc = time.StartsAt.UtcDateTime, TimeZoneId = time.TimeZoneId, DurationMinutes = time.DurationMinutes }).ToArray();
+        if (weeklyTimes.Where((time, index) => weeklyTimes.Take(index).Any(other => WeeklySchedule.SameSlot(time, other))).Any())
+            throw new CommunityException(CommunityError.Invalid, "Choose different weekly meeting times.");
         var group = new HobbyGroup { OwnerId = userId };
         Apply(group, request);
         repository.AddGroup(group);
         await repository.SaveChangesAsync();
         repository.AddMembership(new GroupMembership { GroupId = group.Id, ProfileId = userId, Status = "member" });
         foreach (var time in request.TimeOptions)
-            repository.AddMeetup(new GroupMeetup { GroupId = group.Id, ProposedById = userId, StartsAtUtc = time.StartsAt.UtcDateTime, DurationMinutes = time.DurationMinutes, Notes = time.Notes.Trim() });
+            repository.AddMeetup(new GroupMeetup { GroupId = group.Id, ProposedById = userId, StartsAtUtc = time.StartsAt.UtcDateTime, TimeZoneId = time.TimeZoneId, DurationMinutes = time.DurationMinutes, Notes = time.Notes.Trim() });
         await repository.SaveChangesAsync();
         return new IdResponse(group.Id);
     });
@@ -126,6 +129,8 @@ public class GroupService(IGroupRepository repository, IProfileRepository profil
     {
         if (time.StartsAt <= DateTimeOffset.UtcNow || time.StartsAt > DateTimeOffset.UtcNow.AddYears(1) || time.DurationMinutes is < 15 or > 480)
             throw new CommunityException(CommunityError.Invalid, "Choose a future time within one year and a duration of 15 to 480 minutes.");
+        if (!TimeZoneInfo.TryFindSystemTimeZoneById(time.TimeZoneId, out _))
+            throw new CommunityException(CommunityError.Invalid, "Choose a valid time zone for the weekly schedule.");
     }
 
     private static void Validate(GroupRequest request)
@@ -150,7 +155,8 @@ public class GroupService(IGroupRepository repository, IProfileRepository profil
         return new GroupResponse(group.Id, group.Name, group.Description, group.Hobby, group.Location, group.Latitude, group.Longitude,
             ProfileService.PublicProfile(owner), members.Count(member => member.GroupId == group.Id && member.Status == "member"),
             group.OwnerId == current.Id ? "owner" : members.FirstOrDefault(member => member.GroupId == group.Id && member.ProfileId == current.Id)?.Status ?? "none", distance,
-            times.Where(time => time.GroupId == group.Id && time.StartsAtUtc > DateTime.UtcNow && time.Status != "cancelled").OrderBy(time => time.StartsAtUtc)
-                .Take(8).Select(time => new GroupTimeResponse(time.Id, time.StartsAtUtc, time.DurationMinutes, time.Status)).ToArray());
+            times.Where(time => time.GroupId == group.Id && time.Status != "cancelled")
+                .Select(time => new GroupTimeResponse(time.Id, WeeklySchedule.NextOccurrence(time), time.DurationMinutes, time.Status, time.TimeZoneId))
+                .OrderBy(time => time.StartsAtUtc).Take(8).ToArray());
     }
 }

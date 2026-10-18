@@ -22,22 +22,28 @@ export function localDateTime(value: Date) {
   return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}T${pad(value.getHours())}:${pad(value.getMinutes())}`
 }
 
+export const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
 export function newTimeDraft() {
-  const tomorrow = new Date()
-  tomorrow.setDate(tomorrow.getDate() + 1)
-  tomorrow.setHours(18, 0, 0, 0)
-  return { startsAt: localDateTime(tomorrow), durationMinutes: 60, notes: '' }
+  return { dayOfWeek: (new Date().getDay() + 1) % 7, time: '18:00', durationMinutes: 60, notes: '' }
 }
 
 export type TimeDraft = ReturnType<typeof newTimeDraft>
 
 export function serializeTime(time: TimeDraft) {
-  const date = new Date(time.startsAt)
-  if (!Number.isFinite(date.getTime()) || localDateTime(date) !== time.startsAt || date.getTime() <= Date.now())
-    throw new Error('Choose a valid future time in your time zone.')
-  return { ...time, startsAt: date.toISOString() }
+  if (!Number.isInteger(time.dayOfWeek) || time.dayOfWeek < 0 || time.dayOfWeek > 6 || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time.time))
+    throw new Error('Choose a weekday and a valid time.')
+  const [hours, minutes] = time.time.split(':').map(Number)
+  const date = new Date()
+  date.setDate(date.getDate() + (time.dayOfWeek - date.getDay() + 7) % 7)
+  date.setHours(hours, minutes, 0, 0)
+  while (date.getTime() <= Date.now() || date.getHours() !== hours || date.getMinutes() !== minutes) {
+    date.setDate(date.getDate() + 7)
+    date.setHours(hours, minutes, 0, 0)
+  }
+  return { startsAt: date.toISOString(), timeZoneId: Intl.DateTimeFormat().resolvedOptions().timeZone, durationMinutes: time.durationMinutes, notes: time.notes }
 }
 
 export function meetingDate(value: string) {
-  return new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(value))
+  return new Intl.DateTimeFormat(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(value))
 }

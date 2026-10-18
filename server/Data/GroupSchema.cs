@@ -52,6 +52,9 @@ public static class GroupSchema
             DROP TABLE IF EXISTS "Meetups";
             DROP TABLE IF EXISTS "Connections";
             """);
+        var meetupColumns = await db.Database.SqlQueryRaw<string>("SELECT name AS Value FROM pragma_table_info('GroupMeetups')").ToListAsync();
+        if (!meetupColumns.Contains("TimeZoneId"))
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE GroupMeetups ADD COLUMN TimeZoneId TEXT NOT NULL DEFAULT 'UTC'");
         await transaction.CommitAsync();
     }
 }

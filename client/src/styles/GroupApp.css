@@ -247,6 +247,31 @@
 .meeting-availability-choice input { width: 17px; height: 17px; margin: 0; accent-color: var(--green); }
 .meeting-option-footer .button { min-height: 44px; font-size: 12px; padding: 8px 10px; }
 .meeting-option-proposer { margin-top: 12px; font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+.meeting-slot-zone { display: block; font-size: 10px; color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }
+.meeting-week-scroll { max-width: 100%; overflow-x: auto; scrollbar-width: thin; padding-bottom: 10px; contain: inline-size layout paint; }
+.meeting-week-scroll:focus-visible { outline: 2px solid #73b69c; outline-offset: 3px; }
+.meeting-week-grid { display: grid; grid-template-columns: repeat(7,minmax(160px,1fr)); gap: 8px; align-items: stretch; }
+.meeting-week-day { min-width: 0; background: #edf2f5; border-top: 2px solid #d5dfe6; padding: 8px; display: flex; flex-direction: column; }
+.meeting-week-day-heading { display: flex; align-items: baseline; justify-content: center; gap: 5px; padding: 5px 0 14px; color: var(--muted); font-size: 11px; }
+.meeting-week-day-heading > span:first-child { font-weight: 700; color: var(--ink); }
+.meeting-week-day-heading strong { font-family: 'Manrope',sans-serif; font-size: 13px; line-height: 1.5; color: var(--ink); }
+.meeting-day-slots { display: flex; flex-direction: column; gap: 10px; min-height: 176px; flex: 1; }
+.meeting-day-empty { display: grid; place-items: center; min-height: 140px; font-size: 12px; color: var(--muted); }
+.meeting-add-slot { display: grid; place-items: center; width: 100%; min-height: 44px; border: 1px dashed #b4c6cf; border-radius: 4px; color: var(--accent); margin-top: 10px; }
+.meeting-add-slot:hover { background: #e0eaf2; border-color: var(--accent); }
+.meeting-week-grid .meeting-option { padding: 10px; border-radius: 6px; }
+.meeting-week-grid .meeting-option-header { flex-direction: column; gap: 6px; }
+.meeting-week-grid .meeting-date-tile { display: none; }
+.meeting-week-grid .meeting-option-title { width: 100%; flex-basis: auto; }
+.meeting-week-grid .meeting-option-title h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.meeting-week-grid .meeting-time-range { font-size: 14px; margin-top: 0; }
+.meeting-week-grid .meeting-option-status { width: 100%; justify-content: space-between; }
+.meeting-week-grid .meeting-option-status .icon-button { width: 28px; height: 28px; }
+.meeting-week-grid .meeting-availability { margin-top: 12px; }
+.meeting-week-grid .meeting-availability > div { font-size: 11px; flex-wrap: wrap; gap: 4px; }
+.meeting-week-grid .meeting-availability-choice { font-size: 12px; gap: 6px; padding: 0 7px; width: 100%; }
+.meeting-week-grid .meeting-option-footer .button { width: 100%; font-size: 11px; }
+.meeting-week-grid .meeting-option-proposer { font-size: 10px; }
 @media (max-width: 600px) {
   .meeting-planner-heading h2 { font-size: 20px; }
   .meeting-option { padding: 14px; }

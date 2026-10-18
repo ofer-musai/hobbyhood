@@ -20,6 +20,7 @@ public class CreateGroupRequest : GroupRequest
 public class TimeProposalRequest
 {
     public DateTimeOffset StartsAt { get; set; }
+    [Required, MaxLength(100)] public string TimeZoneId { get; set; } = "UTC";
     [Range(15, 480)] public int DurationMinutes { get; set; } = 60;
     [MaxLength(500)] public string Notes { get; set; } = "";
 }
@@ -45,11 +46,11 @@ public class MessageRequest
     [Required, MaxLength(2000)] public string Text { get; set; } = "";
 }
 
-public record GroupTimeResponse(int Id, DateTime StartsAtUtc, int DurationMinutes, string Status);
+public record GroupTimeResponse(int Id, DateTime StartsAtUtc, int DurationMinutes, string Status, string TimeZoneId = "UTC");
 public record GroupResponse(int Id, string Name, string Description, string Hobby, string Location, double Latitude, double Longitude,
     PublicProfileResponse Owner, int MemberCount, string MembershipStatus, double Distance, GroupTimeResponse[] TimeOptions);
 public record GroupDetailResponse(GroupResponse Group, PublicProfileResponse[] Members, PublicProfileResponse[] Requests);
 public record GroupMeetupResponse(int Id, PublicProfileResponse ProposedBy, DateTime StartsAtUtc, int DurationMinutes, string Notes,
-    string Status, int Revision, int GoingCount, bool IsGoing);
+    string Status, int Revision, int GoingCount, bool IsGoing, string TimeZoneId = "UTC");
 public record MessageResponse(int Id, PublicProfileResponse Author, string Text, DateTime CreatedAtUtc);
 public record MessagePageResponse(MessageResponse[] Messages, bool HasMore);

@@ -1,6 +1,9 @@
 using System.Text.Json;
 using BaseWebApp.Server.Data;
 using BaseWebApp.Server.Models;
+using BaseWebApp.Server.Contracts;
+using BaseWebApp.Server.Repositories;
+using BaseWebApp.Server.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -61,6 +64,16 @@ Directory.CreateDirectory(folder);
 var databasePath = Path.Combine(folder, "community.db");
 try
 {
+    var weekly = new GroupMeetup { StartsAtUtc = new DateTime(2026, 3, 1, 14, 0, 0, DateTimeKind.Utc), TimeZoneId = "America/New_York" };
+    Require(WeeklySchedule.NextOccurrence(weekly, new DateTime(2026, 3, 7, 0, 0, 0, DateTimeKind.Utc)) == new DateTime(2026, 3, 8, 13, 0, 0, DateTimeKind.Utc), "Spring DST changed the weekly wall time.");
+    Require(WeeklySchedule.NextOccurrence(weekly, new DateTime(2026, 10, 31, 0, 0, 0, DateTimeKind.Utc)) == new DateTime(2026, 11, 1, 14, 0, 0, DateTimeKind.Utc), "Autumn DST changed the weekly wall time.");
+    Require(WeeklySchedule.SameSlot(weekly, new GroupMeetup { StartsAtUtc = weekly.StartsAtUtc.AddDays(7).AddHours(-1), TimeZoneId = weekly.TimeZoneId }), "Equivalent weekly slots across DST were not detected.");
+    var sunday = new GroupMeetup { StartsAtUtc = new DateTime(2020, 1, 5, 0, 30, 0, DateTimeKind.Utc) };
+    Require(WeeklySchedule.NextOccurrence(sunday, new DateTime(2026, 10, 18, 0, 30, 0, DateTimeKind.Utc)) == new DateTime(2026, 10, 25, 0, 30, 0, DateTimeKind.Utc), "Sunday recurrence did not advance by one week.");
+    Require(WeeklySchedule.Overlaps(sunday, new GroupMeetup { StartsAtUtc = sunday.StartsAtUtc.AddHours(-1), DurationMinutes = 120 }), "Cross-week midnight overlap was not detected.");
+    var missingHour = new GroupMeetup { StartsAtUtc = new DateTime(2026, 3, 1, 7, 30, 0, DateTimeKind.Utc), TimeZoneId = "America/New_York" };
+    Require(WeeklySchedule.NextOccurrence(missingHour, new DateTime(2026, 3, 7, 0, 0, 0, DateTimeKind.Utc)) == new DateTime(2026, 3, 15, 6, 30, 0, DateTimeKind.Utc), "A nonexistent DST hour was not skipped safely.");
+    Console.WriteLine("Verified weekly rollover, daylight-saving transitions, equivalent slots, and midnight overlap.");
     var options = new DbContextOptionsBuilder<CommunityDbContext>().UseSqlite("Data Source=" + databasePath).Options;
     await using (var db = new CommunityDbContext(options))
     {
@@ -85,13 +98,29 @@ try
         var group = new HobbyGroup { OwnerId = profile.Id, Name = "Migrated group", Hobby = "Coffee", Location = "Public cafe", Description = "", CreatedAtUtc = DateTime.UtcNow };
         db.Groups.Add(group);
         await db.SaveChangesAsync();
-        var meeting = new GroupMeetup { GroupId = group.Id, ProposedById = profile.Id, StartsAtUtc = DateTime.UtcNow.AddDays(1), Notes = "" };
+        var meeting = new GroupMeetup { GroupId = group.Id, ProposedById = profile.Id, StartsAtUtc = new DateTime(2020, 1, 5, 15, 0, 0, DateTimeKind.Utc), Notes = "" };
         db.GroupMeetups.Add(meeting);
         db.Memberships.Add(new GroupMembership { GroupId = group.Id, ProfileId = profile.Id, Status = "member", RequestedAtUtc = DateTime.UtcNow });
         db.Messages.Add(new GroupMessage { GroupId = group.Id, AuthorId = profile.Id, Text = "Hello", CreatedAtUtc = DateTime.UtcNow });
         await db.SaveChangesAsync();
         db.Rsvps.Add(new GroupRsvp { MeetupId = meeting.Id, ProfileId = profile.Id });
         await db.SaveChangesAsync();
+        await db.Database.ExecuteSqlRawAsync("ALTER TABLE GroupMeetups DROP COLUMN TimeZoneId");
+        await GroupSchema.InitializeAsync(db);
+        db.ChangeTracker.Clear();
+        Require((await db.GroupMeetups.SingleAsync()).TimeZoneId == "UTC" && await db.Rsvps.CountAsync() == 1, "Weekly upgrade did not preserve existing schedules and votes.");
+        var repository = new GroupRepository(db);
+        var groups = new GroupService(repository, new ProfileRepository(db));
+        var meetups = new GroupMeetupService(repository, groups);
+        var recurring = (await meetups.GetAsync(profile.Id, group.Id)).Single();
+        Require(recurring.StartsAtUtc > DateTime.UtcNow && recurring.GoingCount == 1, "An old schedule did not recur with its existing votes.");
+        await meetups.RsvpAsync(profile.Id, group.Id, meeting.Id, new RsvpRequest { Going = false });
+        await meetups.RsvpAsync(profile.Id, group.Id, meeting.Id, new RsvpRequest { Going = true });
+        await meetups.DecideAsync(profile.Id, group.Id, meeting.Id, new GroupMeetupDecision { Action = "confirm", Revision = 1 });
+        Require((await meetups.GetAsync(profile.Id, group.Id)).Single().Status == "confirmed", "An old weekly schedule could not be confirmed.");
+        Require((await groups.GetAsync(profile.Id, group.Id)).Group.TimeOptions.Length == 1, "Discovery omitted an old recurring schedule.");
+        await GroupSchema.InitializeAsync(db);
+        Console.WriteLine("Verified recurring-schema upgrades preserve votes, expired anchors remain usable, and confirmation and discovery stay available.");
         db.ChangeTracker.Clear();
         db.Groups.Remove((await db.Groups.SingleAsync()));
         await db.SaveChangesAsync();
