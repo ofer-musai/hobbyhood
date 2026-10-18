@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CalendarDays, MapPin, Users } from 'lucide-react'
 import { divIcon, type Popup as LeafletPopup } from 'leaflet'
-import { MapContainer, Marker, Popup, TileLayer, Tooltip, useMap } from 'react-leaflet'
+import { MapContainer, Marker, Popup, Tooltip, useMap } from 'react-leaflet'
 import type { HobbyGroup, Profile } from '../../api/communityApi'
 import { meetingDate } from '../../utils/groups'
 import HobbyIcon from '../shared/HobbyIcon'
 import GroupCover from './GroupCover'
+import MinimalMapLayer from './MinimalMapLayer'
 import 'leaflet/dist/leaflet.css'
 
 function SavedLocationMarker({ current }: { current: Profile }) {
@@ -70,8 +71,8 @@ function MapBounds({ groups, current }: { groups: HobbyGroup[]; current: Profile
   useEffect(() => {
     const fit = () => {
       map.invalidateSize({ pan: false })
-      const horizontalPadding = map.getSize().x < 400 ? 65 : 100
-      map.fitBounds(JSON.parse(bounds), { paddingTopLeft: [horizontalPadding, 85], paddingBottomRight: [horizontalPadding, 85], maxZoom: 14, animate: false })
+      const horizontalPadding = map.getSize().x < 400 ? 40 : 60
+      map.fitBounds(JSON.parse(bounds), { paddingTopLeft: [horizontalPadding, 55], paddingBottomRight: [horizontalPadding, 55], maxZoom: 16, animate: false })
     }
     fit()
     const observer = new ResizeObserver(fit)
@@ -83,8 +84,8 @@ function MapBounds({ groups, current }: { groups: HobbyGroup[]; current: Profile
 
 export default function GroupDiscoveryMap({ groups, current, activeGroupId }: { groups: HobbyGroup[]; current: Profile; activeGroupId: number | null }) {
   const activeGroup = groups.find(group => group.id === activeGroupId)
-  return <MapContainer className="discovery-map" center={[current.latitude, current.longitude]} zoom={12} scrollWheelZoom={false} fadeAnimation={false}>
-    <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
+  return <MapContainer className="discovery-map" center={[current.latitude, current.longitude]} zoom={12} minZoom={1} scrollWheelZoom={false} fadeAnimation={false}>
+    <MinimalMapLayer />
     <MapBounds groups={groups} current={current} />
     <SavedLocationMarker current={current} />
     {groups.map(group => <GroupMapMarker key={group.id} group={group} active={activeGroupId === group.id} />)}

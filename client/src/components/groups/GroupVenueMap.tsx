@@ -1,10 +1,11 @@
-import { CircleMarker, MapContainer, TileLayer, Tooltip } from 'react-leaflet'
+import { CircleMarker, MapContainer, Tooltip } from 'react-leaflet'
 import type { HobbyGroup } from '../../api/communityApi'
+import MinimalMapLayer from './MinimalMapLayer'
 import 'leaflet/dist/leaflet.css'
 
 export default function GroupVenueMap({ group }: { group: HobbyGroup }) {
-  return <MapContainer key={`${group.latitude}:${group.longitude}`} className="venue-map" center={[group.latitude, group.longitude]} zoom={14} scrollWheelZoom={false}>
-    <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
-    <CircleMarker center={[group.latitude, group.longitude]} radius={9} pathOptions={{ color: '#28684c', fillColor: '#4b916d', fillOpacity: 0.9 }}><Tooltip>{group.location}</Tooltip></CircleMarker>
+  return <MapContainer key={`${group.latitude}:${group.longitude}`} className="venue-map" center={[group.latitude, group.longitude]} zoom={16} minZoom={1} zoomControl={false} scrollWheelZoom={false}>
+    <MinimalMapLayer />
+    <CircleMarker center={[group.latitude, group.longitude]} radius={6} pathOptions={{ color: '#ffffff', weight: 2, fillColor: '#28684c', fillOpacity: 1 }}><Tooltip>{group.location}</Tooltip></CircleMarker>
   </MapContainer>
 }
