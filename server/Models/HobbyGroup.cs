@@ -1,0 +1,51 @@
+namespace BaseWebApp.Server.Models;
+
+public class HobbyGroup
+{
+    public int Id { get; set; }
+    public int OwnerId { get; set; }
+    public string Name { get; set; } = "";
+    public string Description { get; set; } = "";
+    public string Hobby { get; set; } = "";
+    public string Location { get; set; } = "";
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public class GroupMembership
+{
+    public int Id { get; set; }
+    public int GroupId { get; set; }
+    public int ProfileId { get; set; }
+    public string Status { get; set; } = "pending";
+    public DateTime RequestedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public class GroupMeetup
+{
+    public int Id { get; set; }
+    public int GroupId { get; set; }
+    public int ProposedById { get; set; }
+    public DateTime StartsAtUtc { get; set; }
+    public int DurationMinutes { get; set; } = 60;
+    public string Notes { get; set; } = "";
+    public string Status { get; set; } = "proposed";
+    public int Revision { get; set; } = 1;
+}
+
+public class GroupRsvp
+{
+    public int Id { get; set; }
+    public int MeetupId { get; set; }
+    public int ProfileId { get; set; }
+}
+
+public class GroupMessage
+{
+    public int Id { get; set; }
+    public int GroupId { get; set; }
+    public int AuthorId { get; set; }
+    public string Text { get; set; } = "";
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}

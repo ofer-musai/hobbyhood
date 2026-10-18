@@ -6,40 +6,31 @@ namespace BaseWebApp.Server.Data;
 public class CommunityDbContext(DbContextOptions<CommunityDbContext> options) : DbContext(options)
 {
     public DbSet<CommunityProfile> Profiles => Set<CommunityProfile>();
-    public DbSet<CommunityConnection> Connections => Set<CommunityConnection>();
-    public DbSet<CommunityMeetup> Meetups => Set<CommunityMeetup>();
-
-    public async Task InitializeMeetups()
-    {
-        await Database.ExecuteSqlRawAsync("""
-            CREATE TABLE IF NOT EXISTS "Meetups" (
-                "Id" INTEGER NOT NULL CONSTRAINT "PK_Meetups" PRIMARY KEY AUTOINCREMENT,
-                "OrganizerId" INTEGER NOT NULL REFERENCES "Profiles" ("Id") ON DELETE RESTRICT,
-                "PartnerId" INTEGER NOT NULL REFERENCES "Profiles" ("Id") ON DELETE RESTRICT,
-                "ProposedById" INTEGER NOT NULL,
-                "Hobby" TEXT NOT NULL,
-                "Place" TEXT NOT NULL,
-                "Notes" TEXT NOT NULL,
-                "StartsAtUtc" TEXT NOT NULL,
-                "DurationMinutes" INTEGER NOT NULL,
-                "Status" TEXT NOT NULL,
-                "Revision" INTEGER NOT NULL
-            );
-            CREATE INDEX IF NOT EXISTS "IX_Meetups_OrganizerId" ON "Meetups" ("OrganizerId");
-            CREATE INDEX IF NOT EXISTS "IX_Meetups_PartnerId" ON "Meetups" ("PartnerId");
-            """);
-    }
-
+    public DbSet<HobbyGroup> Groups => Set<HobbyGroup>();
+    public DbSet<GroupMembership> Memberships => Set<GroupMembership>();
+    public DbSet<GroupMeetup> GroupMeetups => Set<GroupMeetup>();
+    public DbSet<GroupRsvp> Rsvps => Set<GroupRsvp>();
+    public DbSet<GroupMessage> Messages => Set<GroupMessage>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<CommunityProfile>().HasIndex(profile => profile.Email).IsUnique();
-        modelBuilder.Entity<CommunityConnection>().HasIndex(connection => new { connection.SenderId, connection.RecipientId }).IsUnique();
-        modelBuilder.Entity<CommunityConnection>().HasOne<CommunityProfile>().WithMany().HasForeignKey(connection => connection.SenderId).OnDelete(DeleteBehavior.Restrict);
-        modelBuilder.Entity<CommunityConnection>().HasOne<CommunityProfile>().WithMany().HasForeignKey(connection => connection.RecipientId).OnDelete(DeleteBehavior.Restrict);
-        modelBuilder.Entity<CommunityMeetup>().HasOne<CommunityProfile>().WithMany().HasForeignKey(meetup => meetup.OrganizerId).OnDelete(DeleteBehavior.Restrict);
-        modelBuilder.Entity<CommunityMeetup>().HasOne<CommunityProfile>().WithMany().HasForeignKey(meetup => meetup.PartnerId).OnDelete(DeleteBehavior.Restrict);
-        modelBuilder.Entity<CommunityMeetup>().Property(meetup => meetup.Revision).IsConcurrencyToken();
-        modelBuilder.Entity<CommunityMeetup>().Property(meetup => meetup.StartsAtUtc)
-            .HasConversion(value => value, value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
+        modelBuilder.Entity<HobbyGroup>().HasOne<CommunityProfile>().WithMany().HasForeignKey(group => group.OwnerId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<HobbyGroup>().HasIndex(group => group.Hobby);
+        modelBuilder.Entity<HobbyGroup>().Property(group => group.CreatedAtUtc).HasConversion(value => value, value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
+        modelBuilder.Entity<GroupMembership>().HasIndex(member => new { member.GroupId, member.ProfileId }).IsUnique();
+        modelBuilder.Entity<GroupMembership>().HasOne<HobbyGroup>().WithMany().HasForeignKey(member => member.GroupId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<GroupMembership>().HasOne<CommunityProfile>().WithMany().HasForeignKey(member => member.ProfileId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<GroupMembership>().Property(member => member.RequestedAtUtc).HasConversion(value => value, value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
+        modelBuilder.Entity<GroupMeetup>().HasOne<HobbyGroup>().WithMany().HasForeignKey(meetup => meetup.GroupId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<GroupMeetup>().HasOne<CommunityProfile>().WithMany().HasForeignKey(meetup => meetup.ProposedById).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<GroupMeetup>().Property(meetup => meetup.StartsAtUtc).HasConversion(value => value, value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
+        modelBuilder.Entity<GroupMeetup>().Property(meetup => meetup.Revision).IsConcurrencyToken();
+        modelBuilder.Entity<GroupRsvp>().HasIndex(rsvp => new { rsvp.MeetupId, rsvp.ProfileId }).IsUnique();
+        modelBuilder.Entity<GroupRsvp>().HasOne<GroupMeetup>().WithMany().HasForeignKey(rsvp => rsvp.MeetupId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<GroupRsvp>().HasOne<CommunityProfile>().WithMany().HasForeignKey(rsvp => rsvp.ProfileId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<GroupMessage>().HasIndex(message => new { message.GroupId, message.Id });
+        modelBuilder.Entity<GroupMessage>().HasOne<HobbyGroup>().WithMany().HasForeignKey(message => message.GroupId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<GroupMessage>().HasOne<CommunityProfile>().WithMany().HasForeignKey(message => message.AuthorId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<GroupMessage>().Property(message => message.CreatedAtUtc).HasConversion(value => value, value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
     }
 }

@@ -1,79 +1,75 @@
 # hobbyhood
 
-A neighborhood community app for meeting nearby people with shared hobbies.
+A neighborhood hobby-group app. Find a local group, request to join, and make time for shared interests.
 
-- React 19, TypeScript, Vite, Lucide icons, and an interactive Leaflet/OpenStreetMap map.
-- ASP.NET Core 8, Entity Framework Core, and SQLite.
-- Registration, password login, HTTP-only session cookies, editable profiles, and browser geolocation.
-- Nearby matching based on shared hobbies and geographic distance, with search, hobby filters, and sorting.
-- Persistent connection requests, acceptance, cancellation, and removal.
-- Activity invitations with shared hobbies, a place, date/time, duration, and notes. Recipients can accept, decline, or suggest a different time.
-- Upcoming activities, invitation history, confirmed-plan conflict checks, and Google Calendar links.
-- Desktop list/map layout and mobile list/map views.
+## Features
+
+- Accounts, password login, HTTP-only sessions, editable profiles, and geographic discovery.
+- Discover nearby groups in a compact list beside a map; groups you own stay in My groups, not Discover.
+- Multi-select hobby filtering defaults to your profile hobbies, with select-all, clear, and profile-reset actions; a distance slider covers 1-100 km.
+- Hobby-icon map markers and a saved-location pin; hovering or keyboard-focusing a list item opens one photo preview with group and meeting details.
+- Create groups with a public meeting venue and 1-8 candidate meeting times.
+- Owner-approved membership, pending requests, member removal, and group administration.
+- Member meeting proposals, owner confirmation, RSVPs, meeting history, and Google Calendar links.
+- Group details show meetings and members together, with private chat in a right-hand panel that stacks below on smaller screens.
+- The owner appears first in Members with an Owner tag; all approved members share persistent chat with older-message pagination and author/owner deletion.
+- Responsive React 19/TypeScript interface, Lucide icons, and Leaflet/OpenStreetMap venue maps.
+- ASP.NET Core 8, business services, repository persistence, EF Core, and SQLite.
 
 ## Run
 
-Prerequisites: .NET 8 SDK and Node.js 20+.
+Requires .NET 8 SDK and Node.js 20+.
 
 ```sh
-# Terminal 1, from the repository root
+# Terminal 1, repository root
 dotnet run --project server
-# API: http://localhost:5000, Swagger: http://localhost:5000/swagger
+# API: http://localhost:5000
+# Development Swagger: http://localhost:5000/swagger
 
-# Terminal 2, from the repository root
-npm install --prefix client
+# Terminal 2, repository root
+npm ci --prefix client
 npm --prefix client run dev
 # App: http://localhost:5173
 ```
 
-On Windows with PowerShell script execution disabled, use `npm.cmd` instead of `npm`.
+Use `npm.cmd` on Windows when PowerShell blocks npm scripts. Use the URL Vite prints if port 5173 is occupied.
 
-## Demo Community
+## Development Community
 
-In Development, the first startup seeds 12 fictional profiles around Tel Aviv, Jaffa, Ramat Gan, Givatayim, and Herzliya, with varied hobbies, biographies, and approximate map locations. Select **Explore the demo** on the login screen, or sign in with:
+Development startup adds missing sample accounts without changing existing passwords. All three usable demo accounts use password `Hobbyhood123!`:
 
-- Email: `alex@hobbyhood.demo`
-- Password: `Hobbyhood123!`
+| Account | Email |
+| --- | --- |
+| Alex Morgan | `alex@hobbyhood.demo` |
+| Sara Green | `sara@hobbyhood.demo` |
+| Tom Baker | `tom@hobbyhood.demo` |
 
-The demo profile has 10 matches within the default 10 km radius. Increase the radius to 25 km to include Herzliya. Create another account in the Tel Aviv area with hobbies such as Hiking, Photography, or Coffee to see matches immediately. Accounts in other cities will see results when matching people register nearby.
+**Explore the demo** signs in as Alex. A development database with no groups receives six fictional local groups covering hiking, photography, coffee, cycling, board games, and yoga. Alex owns the hiking and coffee groups; Sara is an approved hiking member and Tom has a pending hiking request. Ordinary browser tabs share a session; use a private window for another account.
 
-The community is persisted in `server/community.db`, created automatically. The starter's `server/app.db`, item APIs, and original page source files are preserved. Configure a different community database with `ConnectionStrings:Community` or the `ConnectionStrings__Community` environment variable. Existing databases are not reset or reseeded at startup.
+## Database Upgrade
 
-## Plan an Activity
+Data lives in `server/community.db` by default, configurable with `ConnectionStrings__Community`. Startup automatically upgrades the old app: it first creates a SQLite-consistent `community.db.before-groups-<UTC timestamp>.bak`, preserves profiles/passwords, creates group storage, and removes the old `Connections` and `Meetups` tables transactionally. These backups contain account data and must remain private.
 
-Open **My connections** and select **Plan activity** on an accepted connection. Choose a shared hobby, date/time, duration, and meeting place, then send the invitation. Under **Your plans**, the other person can open **Invitations** to accept, decline, or suggest another time. Counterproposals must be accepted by the other person before they become confirmed.
+See [setup and rollback](docs/SETUP.md) before operational changes. Database backups and SQLite sidecars are excluded from Git.
 
-Confirmed activities appear in **Upcoming**, with a Google Calendar link and cancellation controls. Cancelled, declined, and past activities appear in **History**. Only the two participants can view or respond to a plan. Removing a connection cancels its open activities. Plans refresh every 30 seconds, when returning to the browser tab, and with the refresh button.
-
-Times are entered and displayed in each person's browser time zone (shown in the planner) and stored as UTC. Activities must start in the future within the next year, last 15 minutes to 8 hours, and use a shared hobby. The API prevents overlapping confirmed activities for either person and rejects outdated responses when a proposal changes. The meetup table is added automatically to existing community databases without resetting profiles or connections.
-
-## Verification
+## Verify
 
 ```sh
 dotnet build server/BaseWebApp.Server.csproj
-node --test server/tests/community.test.mjs
+node --test server/tests/groups.test.mjs
+dotnet run --project tests/GroupSchemaChecks
 npm --prefix client run build
 npm --prefix client run lint
 ```
 
-The API tests launch an isolated server on a free port with temporary SQLite databases and remove them afterward. They cover unauthorized access, cross-site request protection, demo seeding, discovery filters, privacy, input validation, registration, connection acceptance, logout, profile persistence, activity proposals/counterproposals, participant-only access, stale responses, UTC timestamps, scheduling conflicts, and cancellation. Build the Debug server before running them.
+API tests use an isolated server and disposable SQLite database. Schema checks test legacy backups, unchanged profiles, repeat startup, and cascade deletion.
 
-## API
+## Documentation
 
-Community endpoints are under `/api/community`:
+- [Setup and operations](docs/SETUP.md)
+- [User guide](docs/USER_GUIDE.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [API reference](docs/API.md)
+- [Client development](client/README.md)
 
-- `GET /hobbies`, `POST /register`, `POST /login`, and development-only `POST /demo`.
-- Authenticated `GET /me`, `PUT /me`, and `POST /logout`.
-- Authenticated `GET /people?search=&hobby=&radius=10&sort=recommended` (`sort=distance` for nearest first; radius is 1-100 km).
-- Authenticated `GET /connections`, `POST /connections/{personId}` (request or accept), and `DELETE /connections/{personId}`.
-- Authenticated `GET /meetups`, `POST /meetups`, `PUT /meetups/{id}` (counterproposal), and `POST /meetups/{id}/respond` (`accept`, `decline`, or `cancel`).
-
-Activity proposals contain `partnerId`, `hobby`, `place`, `notes`, `startsAt` (an ISO 8601 timestamp with an offset), and `durationMinutes`. Responses and counterproposals must include the current `revision`. Returned times use `startsAtUtc`. Calendar links open Google Calendar with a prefilled event; they do not create or synchronize events automatically, and cancelling in hobbyhood does not remove externally saved calendar events.
-
-Mutation requests require `X-Community-Request: 1`. The frontend uses the Vite same-origin proxy and session cookies. Other members' emails and password hashes are never returned by discovery or connection APIs. Other members' coordinates are rounded to approximately 100 m; distances are calculated from their saved locations.
-
-## Deployment Notes
-
-Demo seeding and one-click demo login are disabled outside Development. Use a fresh production database, not the development database containing the public demo credentials. Deploy behind HTTPS with the frontend and `/api` served from the same origin, configure proxy routing, and persist the database and ASP.NET data-protection keys. The Vite server is for development only.
-
-Map tiles, portraits, and fonts require an internet connection. OpenStreetMap tiles need no API key for this local demo; choose a production tile provider and follow its usage policy before scaling. Photos come from Unsplash and fonts from Google Fonts. Email verification, password reset, messaging, and account moderation are not included in this initial version.
+Production requires same-origin HTTPS hosting, a fresh production database, persistent data-protection keys, and an appropriate map provider. Chat uses polling, not WebSockets. Email verification, password recovery, push notifications, global moderation, and calendar synchronization are not implemented.

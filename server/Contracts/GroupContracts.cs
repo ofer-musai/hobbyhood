@@ -1,0 +1,55 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace BaseWebApp.Server.Contracts;
+
+public class GroupRequest
+{
+    [Required, MaxLength(100)] public string Name { get; set; } = "";
+    [MaxLength(1500)] public string Description { get; set; } = "";
+    [Required, MaxLength(40)] public string Hobby { get; set; } = "";
+    [Required, MaxLength(160)] public string Location { get; set; } = "";
+    [Range(-90, 90)] public double Latitude { get; set; }
+    [Range(-180, 180)] public double Longitude { get; set; }
+}
+
+public class CreateGroupRequest : GroupRequest
+{
+    [Required, MinLength(1), MaxLength(8)] public List<TimeProposalRequest> TimeOptions { get; set; } = [];
+}
+
+public class TimeProposalRequest
+{
+    public DateTimeOffset StartsAt { get; set; }
+    [Range(15, 480)] public int DurationMinutes { get; set; } = 60;
+    [MaxLength(500)] public string Notes { get; set; } = "";
+}
+
+public class MembershipDecision
+{
+    [Required] public string Action { get; set; } = "";
+}
+
+public class GroupMeetupDecision
+{
+    [Required] public string Action { get; set; } = "";
+    [Range(1, int.MaxValue)] public int Revision { get; set; }
+}
+
+public class RsvpRequest
+{
+    public bool Going { get; set; }
+}
+
+public class MessageRequest
+{
+    [Required, MaxLength(2000)] public string Text { get; set; } = "";
+}
+
+public record GroupTimeResponse(int Id, DateTime StartsAtUtc, int DurationMinutes, string Status);
+public record GroupResponse(int Id, string Name, string Description, string Hobby, string Location, double Latitude, double Longitude,
+    PublicProfileResponse Owner, int MemberCount, string MembershipStatus, double Distance, GroupTimeResponse[] TimeOptions);
+public record GroupDetailResponse(GroupResponse Group, PublicProfileResponse[] Members, PublicProfileResponse[] Requests);
+public record GroupMeetupResponse(int Id, PublicProfileResponse ProposedBy, DateTime StartsAtUtc, int DurationMinutes, string Notes,
+    string Status, int Revision, int GoingCount, bool IsGoing);
+public record MessageResponse(int Id, PublicProfileResponse Author, string Text, DateTime CreatedAtUtc);
+public record MessagePageResponse(MessageResponse[] Messages, bool HasMore);

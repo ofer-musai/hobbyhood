@@ -1,0 +1,18 @@
+using BaseWebApp.Server.Data;
+using BaseWebApp.Server.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace BaseWebApp.Server.Repositories;
+
+public class ProfileRepository(CommunityDbContext db) : IProfileRepository
+{
+    public Task<CommunityProfile> GetProfileAsync(int id) => db.Profiles.SingleAsync(profile => profile.Id == id);
+    public Task<CommunityProfile?> FindProfileByEmailAsync(string email) => db.Profiles.SingleOrDefaultAsync(profile => profile.Email == email);
+    public async Task<bool> TryAddProfileAsync(CommunityProfile profile)
+    {
+        db.Profiles.Add(profile);
+        try { await db.SaveChangesAsync(); return true; }
+        catch (DbUpdateException) { return false; }
+    }
+    public async Task SaveChangesAsync() => await db.SaveChangesAsync();
+}

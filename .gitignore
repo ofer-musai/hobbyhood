@@ -5,6 +5,8 @@
 
 # dotenv files
 .env
+*.db.before-groups-*.bak
+*.db.before-groups-*.bak-*
 
 # User-specific files
 *.rsuser

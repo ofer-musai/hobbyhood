@@ -1,4 +1,7 @@
 using BaseWebApp.Server.Data;
+using BaseWebApp.Server.Filters;
+using BaseWebApp.Server.Repositories;
+using BaseWebApp.Server.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -6,10 +9,14 @@ using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("Default")));
 builder.Services.AddDbContext<CommunityDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Community") ?? "Data Source=community.db"));
+builder.Services.AddScoped<IProfileRepository, ProfileRepository>();
+builder.Services.AddScoped<IGroupRepository, GroupRepository>();
+builder.Services.AddScoped<ProfileService>();
+builder.Services.AddScoped<GroupService>();
+builder.Services.AddScoped<GroupMeetupService>();
+builder.Services.AddScoped<GroupChatService>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
 {
     options.Cookie.Name = "hobbyhood.session";
@@ -26,9 +33,12 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "local",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
+    options.AddPolicy("chat", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "anonymous",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) }));
 });
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options => options.Filters.Add<CommunityExceptionFilter>());
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -36,8 +46,7 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreated();
-    await CommunitySeed.Initialize(scope.ServiceProvider.GetRequiredService<CommunityDbContext>(), app.Environment.IsDevelopment());
+    await GroupSeed.InitializeAsync(scope.ServiceProvider.GetRequiredService<CommunityDbContext>(), app.Environment.IsDevelopment());
 }
 
 if (app.Environment.IsDevelopment())
@@ -57,8 +66,8 @@ app.Use(async (context, next) =>
     }
     await next();
 });
-app.UseRateLimiter();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();
