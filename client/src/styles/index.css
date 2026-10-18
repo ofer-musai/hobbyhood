@@ -2,8 +2,8 @@
 
 :root {
   font-family: 'DM Sans', sans-serif;
-  color: #273c34;
-  background: #f7f9f7;
+  color: #24352f;
+  background: #f4f6f8;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -12,17 +12,18 @@
   line-height: 1.5;
   letter-spacing: 0;
   color-scheme: light;
-  --green: #28765b;
-  --green-dark: #205e49;
-  --green-light: #eaf3ec;
-  --ink: #263c33;
-  --muted: #829087;
-  --line: #e5ebe5;
+  --green: #216c53;
+  --green-dark: #174e3d;
+  --green-light: #e8f2ec;
+  --ink: #24352f;
+  --muted: #5f7069;
+  --line: #dce3e4;
   --surface: #fff;
+  --accent: #365f8c;
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 360px; }
+body { margin: 0; min-width: 320px; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; border: 0; background: none; }
@@ -37,7 +38,7 @@ img { display: block; object-fit: cover; }
 button svg { flex-shrink: 0; }
 ::selection { background: #d1e9dc; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-.muted { color: #7b8981; }
+.muted { color: var(--muted); }
 .spin { animation: spin .9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes reveal { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
