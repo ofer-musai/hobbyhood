@@ -89,9 +89,21 @@ const GroupsPage = (componentProps: GroupsPageProps) => {
             pb={56}
         >
             <GroupsPageHeading mine={mine} count={data.groups.length} location={current.location} onCreate={onCreate} />
-            <GroupSearchControls data={data} hobbies={hobbies} mine={mine} onProfile={onProfile} />
+            <GroupSearchControls
+                search={data.search}
+                onSearchChange={data.setSearch}
+                selectedHobbies={data.selectedHobbies}
+                onHobbiesChange={data.setSelectedHobbies}
+                radius={data.radius}
+                onRadiusChange={data.setRadius}
+                hobbies={hobbies}
+                mine={mine}
+                onProfile={onProfile}
+            />
             <GroupResultsToolbar
-                data={data}
+                loading={data.loading}
+                sort={data.sort}
+                onSortChange={data.setSort}
                 mine={mine}
                 filter={filter}
                 count={visible.length}
@@ -99,7 +111,9 @@ const GroupsPage = (componentProps: GroupsPageProps) => {
             />
             <GroupResults
                 current={current}
-                data={data}
+                loading={data.loading}
+                error={data.error}
+                onRetry={data.reload}
                 mine={mine}
                 visible={visible}
                 activeGroupId={activeGroupId}

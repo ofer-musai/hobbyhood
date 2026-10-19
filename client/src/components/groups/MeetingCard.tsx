@@ -1,50 +1,14 @@
-import {
-    ActionIcon,
-    Anchor,
-    Badge,
-    Box,
-    Button,
-    Chip,
-    Group,
-    Paper,
-    Progress,
-    Text,
-    ThemeIcon,
-    Title,
-    VisuallyHidden,
-} from '@mantine/core'
+import { ActionIcon, Badge, Box, Group, Paper, Progress, Text, ThemeIcon } from '@mantine/core'
 
-import { Check, Clock, ExternalLink, Repeat2, Users, X } from 'lucide-react'
+import { Check, Repeat2, Users, X } from 'lucide-react'
 
 import { type GroupMeetup, type HobbyGroup, type Profile } from '../../api/communityApi'
 
-import { weekdays } from '../../utils/groups'
-
 import IconText from '../shared/IconText'
 
-import { calendarLink, slotDay } from '../../utils/groupMeetups'
-
-type MeetingHeadingProps = {
-    meeting: GroupMeetup
-    compact: boolean
-    dayLabel: string
-}
-
-const MeetingHeading = ({ meeting, compact, dayLabel }: MeetingHeadingProps) => {
-    if (compact) {
-        return (
-            <VisuallyHidden component="h3" id={`meeting-${meeting.id}-title`}>
-                Every {dayLabel}
-            </VisuallyHidden>
-        )
-    }
-
-    return (
-        <Title order={3} id={`meeting-${meeting.id}-title`} fz={12} fw={500} c="dimmed">
-            Every {dayLabel}
-        </Title>
-    )
-}
+import { meetingPresentation } from '../../utils/groupMeetups'
+import MeetingTimeDetails from './MeetingTimeDetails'
+import MeetingActions from './MeetingActions'
 
 type MeetingStatusBadgeProps = { confirmed: boolean; leading: boolean }
 
@@ -78,7 +42,8 @@ interface MeetingCardProps {
     highestAvailability: number
     timeZone: string
     onCancel: (meeting: GroupMeetup) => void
-    onAction: (path: string, method: string, body: unknown) => Promise<void>
+    onRsvp: (meeting: GroupMeetup, going: boolean) => void
+    onConfirm: (meeting: GroupMeetup) => void
 }
 
 export const MeetingCard = (componentProps: MeetingCardProps) => {
@@ -92,23 +57,21 @@ export const MeetingCard = (componentProps: MeetingCardProps) => {
         highestAvailability,
         timeZone,
         onCancel,
-        onAction,
+        onRsvp,
+        onConfirm,
     } = componentProps
 
-    const start = new Date(meeting.startsAtUtc)
-    const end = new Date(start.getTime() + meeting.durationMinutes * 60000)
-    const owner = group.membershipStatus === 'owner'
-    const isConfirmed = meeting.status === 'confirmed'
-    const leading = !isConfirmed && uniqueLeader && meeting.goingCount === highestAvailability
-    const timeFormat = {
-        hour: 'numeric',
-        minute: '2-digit',
-        timeZone: meeting.timeZoneId ?? 'UTC',
-    } as const
-    const dayLabel = weekdays[slotDay(meeting)]
-    const slotLabel = `Every ${dayLabel} at ${start.toLocaleTimeString(undefined, timeFormat)}`
-    const available = isConfirmed ? 'going' : 'available'
-    const percent = Math.round((meeting.goingCount / Math.max(1, group.memberCount)) * 100)
+    const presentation = meetingPresentation(group, meeting, current.id, { uniqueLeader, highestAvailability })
+    const {
+        confirmed: isConfirmed,
+        leading,
+        dayLabel,
+        startLabel,
+        endLabel,
+        slotLabel,
+        canCancel,
+        canConfirm,
+    } = presentation
     return (
         <Paper
             component="article"
@@ -130,31 +93,17 @@ export const MeetingCard = (componentProps: MeetingCardProps) => {
                         <Repeat2 size={23} />
                     </ThemeIcon>
                 )}
-                <Box flex={1} miw={0} w={compact ? '100%' : undefined}>
-                    <MeetingHeading meeting={meeting} compact={compact} dayLabel={dayLabel} />
-                    <Text
-                        ff="heading"
-                        fz={compact ? 14 : 17}
-                        fw={750}
-                        lh={1.5}
-                        my={compact ? 0 : 3}
-                        style={{ overflowWrap: 'anywhere' }}
-                    >
-                        <time>{start.toLocaleTimeString(undefined, timeFormat)}</time> -{' '}
-                        <time>{end.toLocaleTimeString(undefined, timeFormat)}</time>
-                    </Text>
-                    <IconText icon={Clock} size={13} fz={11} c="dimmed">
-                        {meeting.durationMinutes} min
-                    </IconText>
-                    {meeting.timeZoneId && meeting.timeZoneId !== timeZone && (
-                        <Text fz={10} c="dimmed" mt={4} style={{ overflowWrap: 'anywhere' }}>
-                            {meeting.timeZoneId.replace(/_/g, ' ')}
-                        </Text>
-                    )}
-                </Box>
+                <MeetingTimeDetails
+                    meeting={meeting}
+                    compact={compact}
+                    timeZone={timeZone}
+                    dayLabel={dayLabel}
+                    startLabel={startLabel}
+                    endLabel={endLabel}
+                />
                 <Group gap={6} justify={compact ? 'space-between' : 'flex-end'} w={compact ? '100%' : undefined}>
                     <MeetingStatusBadge confirmed={isConfirmed} leading={leading} />
-                    {(owner || (meeting.proposedBy.id === current.id && !isConfirmed)) && (
+                    {canCancel && (
                         <ActionIcon
                             variant="subtle"
                             color="gray"
@@ -175,72 +124,56 @@ export const MeetingCard = (componentProps: MeetingCardProps) => {
                     {meeting.notes}
                 </Text>
             )}
-            <Box mt={compact ? 12 : 18} mb={10}>
-                <Group justify="space-between" gap={4} fz={compact ? 11 : 12} c="dimmed">
-                    <IconText icon={Users}>
-                        <Text span inherit fw={700} c="var(--mantine-color-text)">
-                            {meeting.goingCount}
-                        </Text>{' '}
-                        / {group.memberCount} {available}
-                    </IconText>
-                    <span>
-                        {meeting.goingCount === group.memberCount && group.memberCount > 0 ? 'Everyone' : `${percent}%`}
-                    </span>
-                </Group>
-                <Progress.Root size={6} mt={8}>
-                    <Progress.Section
-                        value={percent}
-                        aria-label={`${meeting.goingCount} of ${group.memberCount} members ${available}`}
-                    />
-                </Progress.Root>
-            </Box>
-            <Group justify="space-between" gap={8}>
-                <Chip
-                    checked={meeting.isGoing}
-                    disabled={busy}
-                    variant="outline"
-                    radius="sm"
-                    w={compact ? '100%' : undefined}
-                    aria-label={`Available ${slotLabel.toLowerCase()}`}
-                    onChange={(going) =>
-                        void onAction(`groups/${group.id}/meetups/${meeting.id}/rsvp`, 'PUT', {
-                            going,
-                        })
-                    }
-                >
-                    Works for me
-                </Chip>
-                {owner && !isConfirmed && (
-                    <Button
-                        size="xs"
-                        fullWidth={compact}
-                        disabled={busy}
-                        leftSection={<Check size={15} />}
-                        onClick={() =>
-                            void onAction(`groups/${group.id}/meetups/${meeting.id}/respond`, 'POST', {
-                                action: 'confirm',
-                                revision: meeting.revision,
-                            })
-                        }
-                    >
-                        Confirm weekly time
-                    </Button>
-                )}
-                {isConfirmed && (
-                    <Anchor
-                        href={calendarLink(group, meeting)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        fz="sm"
-                        fw={600}
-                    >
-                        <IconText icon={ExternalLink}>Add to calendar</IconText>
-                    </Anchor>
-                )}
-            </Group>
+            <MeetingAttendance
+                meeting={meeting}
+                memberCount={group.memberCount}
+                compact={compact}
+                available={presentation.available}
+                percent={presentation.percent}
+            />
+            <MeetingActions
+                group={group}
+                meeting={meeting}
+                compact={compact}
+                busy={busy}
+                canConfirm={canConfirm}
+                slotLabel={slotLabel}
+                onRsvp={onRsvp}
+                onConfirm={onConfirm}
+            />
             <Text fz={compact ? 10 : 11} c="dimmed" mt={12} style={{ overflowWrap: 'anywhere' }}>
                 Suggested by {meeting.proposedBy.name}
             </Text>
         </Paper>
+    )
+}
+
+type MeetingAttendanceProps = {
+    meeting: GroupMeetup
+    memberCount: number
+    compact: boolean
+    available: string
+    percent: number
+}
+
+const MeetingAttendance = ({ meeting, memberCount, compact, available, percent }: MeetingAttendanceProps) => {
+    return (
+        <Box mt={compact ? 12 : 18} mb={10}>
+            <Group justify="space-between" gap={4} fz={compact ? 11 : 12} c="dimmed">
+                <IconText icon={Users}>
+                    <Text span inherit fw={700} c="var(--mantine-color-text)">
+                        {meeting.goingCount}
+                    </Text>{' '}
+                    / {memberCount} {available}
+                </IconText>
+                <span>{meeting.goingCount === memberCount && memberCount > 0 ? 'Everyone' : `${percent}%`}</span>
+            </Group>
+            <Progress.Root size={6} mt={8}>
+                <Progress.Section
+                    value={percent}
+                    aria-label={`${meeting.goingCount} of ${memberCount} members ${available}`}
+                />
+            </Progress.Root>
+        </Box>
     )
 }

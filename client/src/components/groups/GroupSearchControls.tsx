@@ -14,7 +14,6 @@ import {
     TextInput,
 } from '@mantine/core'
 import { ArrowDownUp, ChevronDown, MapPin, Search } from 'lucide-react'
-import type useGroups from '../../hooks/useGroups'
 import { line } from '../../app/theme'
 import { MembershipFilters } from './GroupMembershipFilters'
 
@@ -25,14 +24,21 @@ type HobbyFilterProps = {
 }
 
 type GroupSearchControlsProps = {
-    data: ReturnType<typeof useGroups>
+    search: string
+    onSearchChange: (search: string) => void
+    selectedHobbies: string[]
+    onHobbiesChange: (hobbies: string[] | null) => void
+    radius: number
+    onRadiusChange: (radius: number) => void
     hobbies: string[]
     mine: boolean
     onProfile: () => void
 }
 
 type GroupResultsToolbarProps = {
-    data: ReturnType<typeof useGroups>
+    loading: boolean
+    sort: string
+    onSortChange: (sort: string) => void
     mine: boolean
     filter: string
     count: number
@@ -90,20 +96,20 @@ const HobbyFilter = ({ hobbies, selected, onChange }: HobbyFilterProps) => {
 }
 
 export const GroupResultsToolbar = (props: GroupResultsToolbarProps) => {
-    const { data, mine, filter, count, onFilterChange } = props
+    const { loading, sort, onSortChange, mine, filter, count, onFilterChange } = props
     return (
         <Group justify="space-between" gap={14} mih={mine ? 64 : 44} py={8} fz="sm" c="dimmed">
             <MembershipFilters mine={mine} filter={filter} onChange={onFilterChange} count={count} />
             <Group gap={8}>
-                {data.loading && <Loader size={16} />}
+                {loading && <Loader size={16} />}
                 {!mine && (
                     <NativeSelect
                         aria-label="Sort groups"
                         variant="unstyled"
                         size="xs"
                         leftSection={<ArrowDownUp size={14} />}
-                        value={data.sort}
-                        onChange={(event) => data.setSort(event.target.value)}
+                        value={sort}
+                        onChange={(event) => onSortChange(event.target.value)}
                         data={[
                             { value: 'recommended', label: 'For your interests' },
                             { value: 'distance', label: 'Nearest first' },
@@ -115,7 +121,18 @@ export const GroupResultsToolbar = (props: GroupResultsToolbarProps) => {
     )
 }
 
-const GroupSearchControls = ({ data, hobbies, mine, onProfile }: GroupSearchControlsProps) => {
+const GroupSearchControls = (props: GroupSearchControlsProps) => {
+    const {
+        search,
+        onSearchChange,
+        selectedHobbies,
+        onHobbiesChange,
+        radius,
+        onRadiusChange,
+        hobbies,
+        mine,
+        onProfile,
+    } = props
     return (
         <Group
             component="section"
@@ -131,34 +148,34 @@ const GroupSearchControls = ({ data, hobbies, mine, onProfile }: GroupSearchCont
                 aria-label="Search groups"
                 placeholder="Search groups, hobbies, or places"
                 leftSection={<Search size={18} />}
-                value={data.search}
-                onChange={(event) => data.setSearch(event.target.value)}
+                value={search}
+                onChange={(event) => onSearchChange(event.target.value)}
                 rightSection={
-                    data.search && (
+                    search && (
                         <CloseButton
                             title="Clear search"
                             aria-label="Clear search"
-                            onClick={() => data.setSearch('')}
+                            onClick={() => onSearchChange('')}
                         />
                     )
                 }
             />
             {!mine && (
                 <>
-                    <HobbyFilter hobbies={hobbies} selected={data.selectedHobbies} onChange={data.setSelectedHobbies} />
+                    <HobbyFilter hobbies={hobbies} selected={selectedHobbies} onChange={onHobbiesChange} />
                     <Stack gap={3} w={{ base: 'auto', xs: 220 }} flex={{ base: 1, xs: 'none' }} miw={140} px={12}>
                         <Group justify="space-between" fz="sm">
                             <span>Distance</span>
                             <Text inherit fw={600} c="forest.7">
-                                {data.radius} km
+                                {radius} km
                             </Text>
                         </Group>
                         <Slider
                             min={1}
                             max={100}
                             step={1}
-                            value={data.radius}
-                            onChange={data.setRadius}
+                            value={radius}
+                            onChange={onRadiusChange}
                             thumbLabel="Search radius"
                             thumbValueText={(value) => `Within ${value} kilometers`}
                             label={null}

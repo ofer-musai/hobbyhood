@@ -63,12 +63,16 @@ type GroupDetailDialogsProps = {
     onConfirm: () => void
 }
 
-const useGroupDetailPage = (props: GroupDetailPageProps) => {
-    const { id, current, onSessionChange, panelCollapsed, onPanelCollapsedChange } = props
-    const navigate = useNavigate()
-    const data = useGroupDetail(id, onSessionChange)
+type GroupPanelOptions = Pick<GroupPageProps, 'panelCollapsed' | 'onPanelCollapsedChange'>
+type GroupActionsOptions = {
+    id: number
+    currentId: number
+    membershipStatus: HobbyGroup['membershipStatus']
+    onChanged: () => void
+}
+
+const useGroupPanel = ({ panelCollapsed, onPanelCollapsedChange }: GroupPanelOptions) => {
     const stacked = useMediaQuery('(max-width: 48em)') ?? false
-    const [editing, setEditing] = useState(false)
     const collapsed = panelCollapsed && !stacked
     const panelRef = useRef<HTMLElement>(null)
     const panelTarget = useRef<PanelSection | undefined>(undefined)
@@ -88,6 +92,11 @@ const useGroupDetailPage = (props: GroupDetailPageProps) => {
         target?.focus({ preventScroll: true })
         if (!panelCollapsed && section) target?.scrollIntoView({ block: 'nearest' })
     }, [panelCollapsed, stacked])
+    return { stacked, collapsed, panelRef, expandPanel, collapsePanel: () => onPanelCollapsedChange(true) }
+}
+
+const useGroupActions = ({ id, currentId, membershipStatus, onChanged }: GroupActionsOptions) => {
+    const navigate = useNavigate()
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState('')
     const [confirmation, setConfirmation] = useState<GroupConfirmation | null>(null)
@@ -100,7 +109,7 @@ const useGroupDetailPage = (props: GroupDetailPageProps) => {
                 method,
                 body: body === undefined ? undefined : JSON.stringify(body),
             })
-            data.reload()
+            onChanged()
             return true
         } catch (error) {
             setError(error instanceof Error ? error.message : 'Unable to update this group.')
@@ -126,9 +135,9 @@ const useGroupDetailPage = (props: GroupDetailPageProps) => {
         })
     const requestLeave = () =>
         setConfirmation({
-            title: data.detail?.group.membershipStatus === 'pending' ? 'Withdraw your request?' : 'Leave this group?',
+            title: membershipStatus === 'pending' ? 'Withdraw your request?' : 'Leave this group?',
             message: 'Your membership and RSVPs will be removed. You will need approval to join again.',
-            path: `groups/${id}/members/${current.id}`,
+            path: `groups/${id}/members/${currentId}`,
             leave: true,
         })
     const requestRemove = (memberId: number, name: string) =>
@@ -138,45 +147,61 @@ const useGroupDetailPage = (props: GroupDetailPageProps) => {
             path: `groups/${id}/members/${memberId}`,
         })
     return {
-        data,
-        stacked,
-        editing,
-        setEditing,
-        collapsed,
-        panelRef,
-        expandPanel,
         busy,
         error,
         confirmation,
-        setConfirmation,
+        cancelConfirmation: () => setConfirmation(null),
         confirmAction,
         requestDelete,
         requestLeave,
         requestRemove,
-        saveGroup: () => {
-            setEditing(false)
-            data.reload()
-        },
         joinGroup: () => void act(`groups/${id}/join`),
         respondToMember: (memberId: number, action: 'approve' | 'decline') =>
             void act(`groups/${id}/members/${memberId}/respond`, 'POST', { action }),
     }
 }
 
+const useGroupDetailPage = (props: GroupDetailPageProps) => {
+    const { id, current, onSessionChange } = props
+    const data = useGroupDetail(id, onSessionChange)
+    const panel = useGroupPanel(props)
+    const actions = useGroupActions({
+        id,
+        currentId: current.id,
+        membershipStatus: data.detail?.group.membershipStatus ?? 'none',
+        onChanged: data.reload,
+    })
+    const [editing, setEditing] = useState(false)
+    return {
+        data,
+        ...panel,
+        ...actions,
+        editing,
+        openEditor: () => setEditing(true),
+        closeEditor: () => setEditing(false),
+        saveGroup: () => {
+            setEditing(false)
+            data.reload()
+        },
+    }
+}
+
 const GroupDetailPage = (componentProps: GroupDetailPageProps) => {
-    const { current, hobbies, onPanelCollapsedChange } = componentProps
+    const { current, hobbies } = componentProps
     const {
         data,
         stacked,
         editing,
-        setEditing,
+        openEditor,
+        closeEditor,
         collapsed,
         panelRef,
         expandPanel,
+        collapsePanel,
         busy,
         error,
         confirmation,
-        setConfirmation,
+        cancelConfirmation,
         confirmAction,
         requestDelete,
         requestLeave,
@@ -215,7 +240,7 @@ const GroupDetailPage = (componentProps: GroupDetailPageProps) => {
                         group={group}
                         stacked={stacked}
                         busy={busy}
-                        onEdit={() => setEditing(true)}
+                        onEdit={openEditor}
                         onDelete={requestDelete}
                         onLeave={requestLeave}
                         onJoin={joinGroup}
@@ -250,7 +275,7 @@ const GroupDetailPage = (componentProps: GroupDetailPageProps) => {
                     panelRef={panelRef}
                     busy={busy}
                     onExpand={expandPanel}
-                    onCollapse={() => onPanelCollapsedChange(true)}
+                    onCollapse={collapsePanel}
                     onDecision={respondToMember}
                     onRemove={requestRemove}
                 />
@@ -262,9 +287,9 @@ const GroupDetailPage = (componentProps: GroupDetailPageProps) => {
                 editing={editing}
                 confirmation={confirmation}
                 busy={busy}
-                onCloseEditor={() => setEditing(false)}
+                onCloseEditor={closeEditor}
                 onSaved={saveGroup}
-                onCloseConfirmation={() => setConfirmation(null)}
+                onCloseConfirmation={cancelConfirmation}
                 onConfirm={confirmAction}
             />
         </Box>

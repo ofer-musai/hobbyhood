@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ApiError, communityApi, type GroupDetail, type GroupMeetup, type Profile } from '../api/communityApi'
+import { startPolling } from '../utils/polling'
 
 export default function useGroupDetail(id: number, onSessionChange: (profile: Profile | null) => void) {
     const [detail, setDetail] = useState<GroupDetail | null>(null)
@@ -7,25 +8,24 @@ export default function useGroupDetail(id: number, onSessionChange: (profile: Pr
     const [error, setError] = useState('')
     const [revision, setRevision] = useState(0)
     useEffect(() => {
-        const controller = new AbortController()
-        const refresh = async () => {
+        const refresh = async (signal: AbortSignal) => {
             try {
                 const result = await communityApi<GroupDetail>(`groups/${id}`, {
-                    signal: controller.signal,
+                    signal,
                 })
                 const times =
                     result.group.membershipStatus === 'member' || result.group.membershipStatus === 'owner'
                         ? await communityApi<GroupMeetup[]>(`groups/${id}/meetups`, {
-                              signal: controller.signal,
+                              signal,
                           })
                         : []
-                if (!controller.signal.aborted) {
+                if (!signal.aborted) {
                     setDetail(result)
                     setMeetups(times)
                     setError('')
                 }
             } catch (error) {
-                if (controller.signal.aborted) return
+                if (signal.aborted) return
                 if (error instanceof ApiError && error.status === 401) onSessionChange(null)
                 else {
                     if (error instanceof ApiError && (error.status === 403 || error.status === 404)) {
@@ -36,14 +36,7 @@ export default function useGroupDetail(id: number, onSessionChange: (profile: Pr
                 }
             }
         }
-        void refresh()
-        const interval = setInterval(() => void refresh(), 10000)
-        window.addEventListener('focus', refresh)
-        return () => {
-            controller.abort()
-            clearInterval(interval)
-            window.removeEventListener('focus', refresh)
-        }
+        return startPolling(refresh, { intervalMs: 10000 })
     }, [id, revision, onSessionChange])
     return { detail, meetups, error, reload: () => setRevision((value) => value + 1) }
 }

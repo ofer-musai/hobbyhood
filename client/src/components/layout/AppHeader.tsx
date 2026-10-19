@@ -1,50 +1,18 @@
-import { Group, Text, UnstyledButton, Button } from '@mantine/core'
-import { ChevronDown, Compass, Users } from 'lucide-react'
+import { Group, Text, UnstyledButton } from '@mantine/core'
+import { ChevronDown } from 'lucide-react'
 import type { Profile } from '../../api/communityApi'
 import Avatar from '../shared/Avatar'
 import Brand from '../shared/Brand'
 
 interface AppHeaderProps {
     current: Profile
-    view: string
-    onNavigate: (view: 'discover' | 'groups') => void
     onProfile: () => void
 }
 
-type NavigationButtonProps = Pick<AppHeaderProps, 'view' | 'onNavigate'> & {
-    target: 'discover' | 'groups'
-    label: string
-    Icon: typeof Compass
-}
-
-const NavigationButton = ({ target, label, Icon, view, onNavigate }: NavigationButtonProps) => {
-    return (
-        <Button
-            variant={view === target ? 'light' : 'subtle'}
-            color={view === target ? 'forest' : 'gray'}
-            leftSection={<Icon size={17} />}
-            aria-current={view === target ? 'page' : undefined}
-            onClick={() => onNavigate(target)}
-        >
-            {label}
-        </Button>
-    )
-}
-
-const AppHeader = ({ current, view, onNavigate, onProfile }: AppHeaderProps) => {
+const AppHeader = ({ current, onProfile }: AppHeaderProps) => {
     return (
         <Group h="100%" px={{ base: 17, sm: 32 }} justify="space-between" wrap="nowrap" gap={25}>
             <Brand size={25} />
-            <Group component="nav" aria-label="Main navigation" gap="md" visibleFrom="xs">
-                <NavigationButton
-                    target="discover"
-                    label="Discover"
-                    Icon={Compass}
-                    view={view}
-                    onNavigate={onNavigate}
-                />
-                <NavigationButton target="groups" label="My groups" Icon={Users} view={view} onNavigate={onNavigate} />
-            </Group>
             <Group gap={26} wrap="nowrap">
                 <Text fz={9} c="dimmed" visibleFrom="lg">
                     A LITTLE MORE LOCAL

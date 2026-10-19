@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Alert, Button, Group, Stack } from '@mantine/core'
 import { Check } from 'lucide-react'
 import { communityApi, type HobbyGroup, type Profile } from '../../api/communityApi'
+import useGeolocation from '../../hooks/useGeolocation'
 import { newTimeDraft, serializeTime } from '../../utils/groups'
 import Dialog from '../shared/Dialog'
 import {
@@ -30,30 +31,17 @@ const useGroupEditor = ({ current, hobbies, existing, onSaved }: GroupEditorProp
     })
     const [times, setTimes] = useState([newTimeDraft()])
     const [saving, setSaving] = useState(false)
-    const [locating, setLocating] = useState(false)
     const [error, setError] = useState('')
-    const locate = () => {
-        if (!navigator.geolocation) {
-            setError('Location is unavailable. Enter meeting coordinates.')
-            return
-        }
-        setLocating(true)
-        navigator.geolocation.getCurrentPosition(
-            (position) => {
-                setDraft((value) => ({
-                    ...value,
-                    latitude: Number(position.coords.latitude.toFixed(5)),
-                    longitude: Number(position.coords.longitude.toFixed(5)),
-                }))
-                setLocating(false)
-            },
-            () => {
-                setLocating(false)
-                setError('Location permission was unavailable. Enter coordinates manually.')
-            },
-            { timeout: 12000 },
-        )
-    }
+    const { locating, locate } = useGeolocation({
+        precision: 5,
+        onLocated: (coordinates) => setDraft((value) => ({ ...value, ...coordinates })),
+        onError: (reason) =>
+            setError(
+                reason === 'unavailable'
+                    ? 'Location is unavailable. Enter meeting coordinates.'
+                    : 'Location permission was unavailable. Enter coordinates manually.',
+            ),
+    })
     const submit = async (event: FormEvent) => {
         event.preventDefault()
         setSaving(true)

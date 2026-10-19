@@ -38,6 +38,7 @@ Run these commands from the repository root before submitting client changes:
 ```sh
 npm --prefix client run format:check
 npm --prefix client run lint
+npm --prefix client test
 npm --prefix client run test:style
 npm --prefix client run build
 ```

@@ -15,7 +15,8 @@ export type MeetingListProps = {
     highestAvailability: number
     timeZone: string
     onCancel: (meeting: GroupMeetup) => void
-    onAction: (path: string, method: string, body: unknown) => Promise<void>
+    onRsvp: (meeting: GroupMeetup, going: boolean) => void
+    onConfirm: (meeting: GroupMeetup) => void
 }
 
 type WeeklyAvailabilityProps = MeetingListProps & {

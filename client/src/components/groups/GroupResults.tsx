@@ -6,14 +6,14 @@ import { Plus, Users } from 'lucide-react'
 
 import type { HobbyGroup, Profile } from '../../api/communityApi'
 
-import useGroups from '../../hooks/useGroups'
-
 import GroupCard from './GroupCard'
 
 const GroupDiscoveryMap = lazy(() => import('./GroupDiscoveryMap'))
 
 interface GroupListProps {
-    data: ReturnType<typeof useGroups>
+    loading: boolean
+    error: string
+    onRetry: () => void
     mine: boolean
     visible: HobbyGroup[]
     activeGroupId: number | null
@@ -45,20 +45,30 @@ const GroupListLayout = ({ mine, loading, children }: GroupListLayoutProps) => {
 }
 
 const GroupList = (componentProps: GroupListProps) => {
-    const { data, mine, visible, activeGroupId, onHoveredGroupChange, onFocusedGroupChange, onCreate } = componentProps
+    const {
+        loading,
+        error,
+        onRetry,
+        mine,
+        visible,
+        activeGroupId,
+        onHoveredGroupChange,
+        onFocusedGroupChange,
+        onCreate,
+    } = componentProps
 
-    if (data.error) {
+    if (error) {
         return (
             <Stack align="center" py={55}>
-                <Alert color="red">{data.error}</Alert>
-                <Button variant="default" onClick={data.reload}>
+                <Alert color="red">{error}</Alert>
+                <Button variant="default" onClick={onRetry}>
                     Try again
                 </Button>
             </Stack>
         )
     }
 
-    if (!visible.length && !data.loading) {
+    if (!visible.length && !loading) {
         return (
             <Stack align="center" ta="center" gap={16} py={55} c="dimmed">
                 <Users size={35} />
@@ -73,7 +83,7 @@ const GroupList = (componentProps: GroupListProps) => {
     }
 
     return (
-        <GroupListLayout mine={mine} loading={data.loading}>
+        <GroupListLayout mine={mine} loading={loading}>
             {visible.map((group) => (
                 <GroupCard
                     key={group.id}
@@ -115,7 +125,7 @@ export const GroupResults = ({ current, ...props }: GroupResultsProps) => {
                     }
                 >
                     <GroupDiscoveryMap
-                        groups={props.data.error ? [] : props.visible}
+                        groups={props.error ? [] : props.visible}
                         current={current}
                         activeGroupId={props.activeGroupId}
                     />

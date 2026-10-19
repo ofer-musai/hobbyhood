@@ -10,6 +10,7 @@ import {
     type Profile,
 } from '../../api/communityApi'
 import { line } from '../../app/theme'
+import { startPolling } from '../../utils/polling'
 import Avatar from '../shared/Avatar'
 import ConfirmDialog from '../shared/ConfirmDialog'
 
@@ -35,28 +36,24 @@ const useGroupChat = (group: HobbyGroup) => {
     const prependHeight = useRef<number | null>(null)
 
     useEffect(() => {
-        const controller = new AbortController()
         let cursor = 0
-        let refreshing = false
-        const refresh = async () => {
-            if (refreshing) return
-            refreshing = true
+        const refresh = async (signal: AbortSignal) => {
             try {
                 if (cursor > 0) {
                     for (;;) {
                         const next = await communityApi<ChatPage>(`groups/${group.id}/messages?afterId=${cursor}`, {
-                            signal: controller.signal,
+                            signal,
                         })
-                        if (controller.signal.aborted) return
+                        if (signal.aborted) return
                         setMessages((previous) => mergeMessages(previous, next.messages))
                         cursor = next.messages[next.messages.length - 1]?.id ?? cursor
                         if (!next.hasMore) break
                     }
                 }
                 const latest = await communityApi<ChatPage>(`groups/${group.id}/messages`, {
-                    signal: controller.signal,
+                    signal,
                 })
-                if (controller.signal.aborted) return
+                if (signal.aborted) return
                 if (cursor === 0) {
                     setMessages(latest.messages)
                     setHasOlder(latest.hasMore)
@@ -70,22 +67,14 @@ const useGroupChat = (group: HobbyGroup) => {
                 cursor = latest.messages[latest.messages.length - 1]?.id ?? cursor
                 setError('')
             } catch (error) {
-                if (controller.signal.aborted) return
+                if (signal.aborted) return
                 if (error instanceof ApiError && (error.status === 403 || error.status === 404)) setMessages([])
                 setError(error instanceof Error ? error.message : 'Unable to load chat.')
             } finally {
-                refreshing = false
-                if (!controller.signal.aborted) setLoading(false)
+                if (!signal.aborted) setLoading(false)
             }
         }
-        void refresh()
-        const timer = setInterval(() => void refresh(), 5000)
-        window.addEventListener('focus', refresh)
-        return () => {
-            controller.abort()
-            clearInterval(timer)
-            window.removeEventListener('focus', refresh)
-        }
+        return startPolling(refresh, { intervalMs: 5000 })
     }, [group.id])
 
     useLayoutEffect(() => {

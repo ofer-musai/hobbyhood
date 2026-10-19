@@ -1,5 +1,6 @@
 import { useDeferredValue, useEffect, useState } from 'react'
 import { ApiError, communityApi, type HobbyGroup, type Profile } from '../api/communityApi'
+import { startPolling } from '../utils/polling'
 
 export default function useGroups(
     current: Profile,
@@ -18,41 +19,32 @@ export default function useGroups(
     const [error, setError] = useState('')
     const [retry, setRetry] = useState(0)
     useEffect(() => {
-        const controller = new AbortController()
-        const refresh = () => {
+        const refresh = (signal: AbortSignal) => {
             setLoading(true)
             const query = new URLSearchParams({
                 search: deferredSearch,
                 radius: String(radius),
                 sort,
             })
-            communityApi<HobbyGroup[]>(mine ? 'groups/mine' : `groups?${query}`, {
-                signal: controller.signal,
+            return communityApi<HobbyGroup[]>(mine ? 'groups/mine' : `groups?${query}`, {
+                signal,
             })
                 .then((result) => {
-                    if (!controller.signal.aborted) {
+                    if (!signal.aborted) {
                         setGroups(result)
                         setError('')
                     }
                 })
                 .catch((error) => {
-                    if (controller.signal.aborted) return
+                    if (signal.aborted) return
                     if (error instanceof ApiError && error.status === 401) onSessionChange(null)
                     else setError(error instanceof Error ? error.message : 'Unable to load groups.')
                 })
                 .finally(() => {
-                    if (!controller.signal.aborted) setLoading(false)
+                    if (!signal.aborted) setLoading(false)
                 })
         }
-        const timer = setTimeout(refresh, 200)
-        const interval = setInterval(refresh, 20000)
-        window.addEventListener('focus', refresh)
-        return () => {
-            controller.abort()
-            clearTimeout(timer)
-            clearInterval(interval)
-            window.removeEventListener('focus', refresh)
-        }
+        return startPolling(refresh, { intervalMs: 20000, delayMs: 200 })
     }, [current, mine, deferredSearch, radius, sort, revision, retry, onSessionChange])
     const visibleGroups = mine ? groups : groups.filter((group) => selectedHobbies.includes(group.hobby))
     return {

@@ -103,7 +103,12 @@ const useGroupMeetups = ({ group, meetings, current, onChanged }: GroupMeetupsPr
         highestAvailability,
         timeZone,
         onCancel: setCancel,
-        onAction: act,
+        onRsvp: (meeting, going) => void act(`groups/${group.id}/meetups/${meeting.id}/rsvp`, 'PUT', { going }),
+        onConfirm: (meeting) =>
+            void act(`groups/${group.id}/meetups/${meeting.id}/respond`, 'POST', {
+                action: 'confirm',
+                revision: meeting.revision,
+            }),
     }
     return {
         editor,
