@@ -1,7 +1,9 @@
 import { Notification } from '@mantine/core'
 import { Check } from 'lucide-react'
 
-const Toast = ({ message, onDismiss }: { message: string; onDismiss: () => void }) => {
+type ToastProps = { message: string; onDismiss: () => void }
+
+const Toast = ({ message, onDismiss }: ToastProps) => {
     if (!message) return null
 
     return (

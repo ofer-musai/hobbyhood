@@ -1,9 +1,9 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react'
+
 import {
     ActionIcon,
     Alert,
     Anchor,
-    Badge,
     Box,
     Button,
     Center,
@@ -15,47 +15,54 @@ import {
     Text,
     Title,
 } from '@mantine/core'
+
 import { useMediaQuery } from '@mantine/hooks'
-import {
-    ArrowLeft,
-    CalendarDays,
-    Check,
-    ExternalLink,
-    LockKeyhole,
-    MapPin,
-    MessageCircle,
-    PanelRightClose,
-    PanelRightOpen,
-    Pencil,
-    Trash2,
-    Users,
-    X,
-} from 'lucide-react'
+
+import { ArrowLeft, ExternalLink, MapPin, MessageCircle, Pencil, Trash2, Users, X } from 'lucide-react'
+
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { communityApi, type GroupMeetup, type HobbyGroup, type Profile } from '../api/communityApi'
+
+import { communityApi, type Profile } from '../api/communityApi'
+
 import { line } from '../app/theme'
+
 import useGroupDetail from '../hooks/useGroupDetail'
-import { meetingDate } from '../utils/groups'
+
 import GroupCover from '../components/groups/GroupCover'
+
 import GroupEditor from '../components/groups/GroupEditor'
-import GroupMeetups from '../components/groups/GroupMeetups'
+
 import GroupMembers from '../components/groups/GroupMembers'
+
 import GroupChat from '../components/groups/GroupChat'
+
 import ConfirmDialog from '../components/shared/ConfirmDialog'
+
 import Eyebrow from '../components/shared/Eyebrow'
+
 import IconText from '../components/shared/IconText'
+
+import { type PanelSection } from '../components/groups/GroupPanel.types'
+
+import { GroupJoinStatus } from '../components/groups/GroupJoinStatus'
+
+import { GroupMeetingContent } from '../components/groups/GroupMeetingContent'
+
+import { GroupInformationLayout, PanelSectionTitle } from '../components/groups/GroupInformationLayout'
+
+import { GroupPanelControls } from '../components/groups/GroupPanelControls'
 
 const GroupVenueMap = lazy(() => import('../components/groups/GroupVenueMap'))
 
-const GroupPage = ({
-    current,
-    hobbies,
-    onSessionChange,
-}: {
+type GroupPageProps = {
     current: Profile
     hobbies: string[]
     onSessionChange: (profile: Profile | null) => void
-}) => {
+    panelCollapsed: boolean
+    onPanelCollapsedChange: (collapsed: boolean) => void
+}
+
+const GroupPage = ({ current, hobbies, onSessionChange, panelCollapsed, onPanelCollapsedChange }: GroupPageProps) => {
     const { id } = useParams()
     return (
         <GroupDetailPage
@@ -64,291 +71,37 @@ const GroupPage = ({
             current={current}
             hobbies={hobbies}
             onSessionChange={onSessionChange}
+            panelCollapsed={panelCollapsed}
+            onPanelCollapsedChange={onPanelCollapsedChange}
         />
     )
 }
 
-type PanelSection = 'chat' | 'members' | 'location'
-
-const PanelRailButton = ({
-    label,
-    title,
-    Icon,
-    onClick,
-    expanded,
-    panelId,
-}: {
-    label: string
-    title: string
-    Icon: typeof MapPin
-    onClick: () => void
-    expanded?: boolean
-    panelId: string
-}) => {
-    return (
-        <ActionIcon
-            variant="subtle"
-            color="gray"
-            size={44}
-            aria-label={label}
-            title={title}
-            aria-controls={panelId}
-            aria-expanded={expanded}
-            onClick={onClick}
-        >
-            <Icon size={20} />
-        </ActionIcon>
-    )
-}
-
-const PanelSectionTitle = ({
-    section,
-    Icon,
-    label,
-    collapsed,
-    stacked,
-}: {
-    section: PanelSection
-    Icon: typeof MapPin
-    label: string
-    collapsed: boolean
-    stacked: boolean
-}) => {
-    return (
-        <Title
-            order={2}
-            fz={16}
-            mih={44}
-            pr={collapsed || stacked ? 0 : 52}
-            data-panel-section={section}
-            tabIndex={-1}
-            display="flex"
-            style={{ alignItems: 'center', gap: 8 }}
-        >
-            <Icon size={18} />
-            {label}
-        </Title>
-    )
-}
-
-const GroupJoinStatus = ({
-    group,
-    busy,
-    onJoin,
-}: {
-    group: HobbyGroup
-    busy: boolean
-    onJoin: () => void
-}) => {
-    if (group.membershipStatus === 'none') {
-        return (
-            <Button disabled={busy} leftSection={<Users size={17} />} onClick={onJoin}>
-                Request to join
-            </Button>
-        )
-    }
-
-    return (
-        <Badge
-            size="lg"
-            radius="sm"
-            tt="none"
-            fw={500}
-            variant="light"
-            color={group.membershipStatus === 'pending' ? 'yellow' : 'forest'}
-            leftSection={<Check size={14} />}
-        >
-            {group.membershipStatus === 'owner'
-                ? 'Group owner'
-                : group.membershipStatus === 'member'
-                  ? 'Member'
-                  : 'Awaiting owner approval'}
-        </Badge>
-    )
-}
-
-const CandidateMeetingTimes = ({ group }: { group: HobbyGroup }) => {
-    if (!group.timeOptions.length)
-        return (
-            <Text fz="sm" c="dimmed">
-                No upcoming times.
-            </Text>
-        )
-
-    return (
-        <>
-            {group.timeOptions.map((time) => (
-                <Group
-                    key={time.id}
-                    gap={9}
-                    fz="xs"
-                    py={16}
-                    style={{ borderBottom: `1px solid ${line}` }}
-                >
-                    <CalendarDays size={17} />
-                    <span>
-                        {meetingDate(time.startsAtUtc)} &middot; {time.durationMinutes} min
-                    </span>
-                    <Badge
-                        size="sm"
-                        radius="sm"
-                        tt="none"
-                        variant="light"
-                        color={time.status === 'confirmed' ? 'forest' : 'yellow'}
-                    >
-                        {time.status === 'confirmed' ? 'Confirmed' : 'Suggested'}
-                    </Badge>
-                </Group>
-            ))}
-        </>
-    )
-}
-
-const GroupMeetingContent = ({
-    group,
-    member,
-    meetings,
-    current,
-    onChanged,
-}: {
-    group: HobbyGroup
-    member: boolean
-    meetings: GroupMeetup[]
-    current: Profile
-    onChanged: () => void
-}) => {
-    if (member)
-        return (
-            <GroupMeetups
-                group={group}
-                meetings={meetings}
-                current={current}
-                onChanged={onChanged}
-            />
-        )
-
-    return (
-        <Box component="section" py={22}>
-            <IconText icon={LockKeyhole} size={18} gap={9} fz="xs" c="dimmed" pb={25}>
-                {group.membershipStatus === 'pending'
-                    ? 'Your request is with the owner.'
-                    : 'Join this group to take part.'}
-            </IconText>
-            <Title order={2} fz={15} mb={10}>
-                Candidate meeting times
-            </Title>
-            <CandidateMeetingTimes group={group} />
-        </Box>
-    )
-}
-
-const GroupPanelControls = ({
-    stacked,
-    collapsed,
-    member,
-    panelId,
-    onExpand,
-    onCollapse,
-}: {
-    stacked: boolean
-    collapsed: boolean
-    member: boolean
-    panelId: string
-    onExpand: (section?: PanelSection) => void
-    onCollapse: () => void
-}) => {
-    if (stacked) return null
-
-    if (collapsed) {
-        return (
-            <Stack
-                data-panel-rail
-                gap={8}
-                align="center"
-                component="nav"
-                aria-label="Group panel sections"
-            >
-                <PanelRailButton
-                    label="Expand group panel"
-                    title="Expand group panel"
-                    Icon={PanelRightOpen}
-                    onClick={() => onExpand()}
-                    expanded={false}
-                    panelId={panelId}
-                />
-                {member && (
-                    <>
-                        <PanelRailButton
-                            label="Open group chat"
-                            title="Group chat"
-                            Icon={MessageCircle}
-                            onClick={() => onExpand('chat')}
-                            panelId={panelId}
-                        />
-                        <PanelRailButton
-                            label="Open members"
-                            title="Members"
-                            Icon={Users}
-                            onClick={() => onExpand('members')}
-                            panelId={panelId}
-                        />
-                    </>
-                )}
-                <PanelRailButton
-                    label="Open meeting location"
-                    title="Meeting location"
-                    Icon={MapPin}
-                    onClick={() => onExpand('location')}
-                    panelId={panelId}
-                />
-            </Stack>
-        )
-    }
-
-    return (
-        <ActionIcon
-            data-panel-toggle
-            variant="subtle"
-            color="gray"
-            size={44}
-            pos="absolute"
-            top={0}
-            right={0}
-            aria-label="Collapse group panel"
-            title="Collapse group panel"
-            aria-expanded
-            aria-controls={panelId}
-            onClick={onCollapse}
-        >
-            <PanelRightClose size={20} />
-        </ActionIcon>
-    )
-}
-
-const GroupDetailPage = ({
-    id,
-    current,
-    hobbies,
-    onSessionChange,
-}: {
+type GroupDetailPageProps = {
     id: number
     current: Profile
     hobbies: string[]
     onSessionChange: (profile: Profile | null) => void
-}) => {
+    panelCollapsed: boolean
+    onPanelCollapsedChange: (collapsed: boolean) => void
+}
+
+const GroupDetailPage = (componentProps: GroupDetailPageProps) => {
+    const { id, current, hobbies, onSessionChange, panelCollapsed, onPanelCollapsedChange } = componentProps
+
     const navigate = useNavigate()
     const data = useGroupDetail(id, onSessionChange)
     const stacked = useMediaQuery('(max-width: 48em)') ?? false
     const [editing, setEditing] = useState(false)
-    const [panelCollapsed, setPanelCollapsed] = useState(false)
     const collapsed = panelCollapsed && !stacked
     const panelRef = useRef<HTMLElement>(null)
     const panelTarget = useRef<PanelSection | undefined>(undefined)
     const expandPanel = (section?: PanelSection) => {
         panelTarget.current = section
-        setPanelCollapsed(false)
+        onPanelCollapsedChange(false)
     }
     useLayoutEffect(() => {
+        if (stacked) return
         const section = panelTarget.current
         const selector = panelCollapsed
             ? '[data-panel-rail] button'
@@ -358,7 +111,7 @@ const GroupDetailPage = ({
         const target = panelRef.current?.querySelector<HTMLElement>(selector)
         target?.focus({ preventScroll: true })
         if (!panelCollapsed && section) target?.scrollIntoView({ block: 'nearest' })
-    }, [panelCollapsed])
+    }, [panelCollapsed, stacked])
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState('')
     const [confirmation, setConfirmation] = useState<{
@@ -410,8 +163,8 @@ const GroupDetailPage = ({
     const member = owner || group.membershipStatus === 'member'
     const panelId = `group-panel-${id}`
     return (
-        <Box maw={1440} mx="auto" px={{ base: 18, sm: 28, lg: 40 }} pt={24} pb={56}>
-            <Flex direction={stacked ? 'column' : 'row'} gap={collapsed ? 12 : stacked ? 24 : 40}>
+        <Box px={{ base: 18, sm: 28, lg: 40 }} pt={24} pb={56}>
+            <Flex direction="column">
                 <Box flex={1} miw={0}>
                     <Group justify="space-between" gap={12} mb={12}>
                         <Button
@@ -494,8 +247,7 @@ const GroupDetailPage = ({
                                 </Title>
                                 <Group gap={18} fz="xs" c="dimmed">
                                     <IconText icon={Users} size={15}>
-                                        {group.memberCount}{' '}
-                                        {group.memberCount === 1 ? 'member' : 'members'}
+                                        {group.memberCount} {group.memberCount === 1 ? 'member' : 'members'}
                                     </IconText>
                                     <IconText icon={MapPin} size={15}>
                                         {group.location}
@@ -526,9 +278,7 @@ const GroupDetailPage = ({
                                             })
                                         }
                                     >
-                                        {group.membershipStatus === 'pending'
-                                            ? 'Withdraw request'
-                                            : 'Leave group'}
+                                        {group.membershipStatus === 'pending' ? 'Withdraw request' : 'Leave group'}
                                     </Button>
                                 )}
                                 <GroupJoinStatus
@@ -561,28 +311,16 @@ const GroupDetailPage = ({
                         onChanged={data.reload}
                     />
                 </Box>
-                <Box
-                    component="aside"
-                    ref={panelRef}
-                    aria-label="Group information"
-                    pos="relative"
-                    miw={0}
-                    w={stacked ? '100%' : collapsed ? 52 : 'clamp(300px, 28vw, 380px)'}
-                    style={{
-                        flexShrink: 0,
-                        ...(stacked
-                            ? { borderTop: `1px solid ${line}`, paddingBlock: 25 }
-                            : { borderLeft: `1px solid ${line}`, paddingLeft: collapsed ? 7 : 28 }),
-                    }}
-                >
-                    <GroupPanelControls
-                        stacked={stacked}
-                        collapsed={collapsed}
-                        member={member}
-                        panelId={panelId}
-                        onExpand={expandPanel}
-                        onCollapse={() => setPanelCollapsed(true)}
-                    />
+                <GroupInformationLayout stacked={stacked} collapsed={collapsed} panelRef={panelRef}>
+                    {!stacked && (
+                        <GroupPanelControls
+                            collapsed={collapsed}
+                            member={member}
+                            panelId={panelId}
+                            onExpand={expandPanel}
+                            onCollapse={() => onPanelCollapsedChange(true)}
+                        />
+                    )}
                     <Box id={panelId} display={collapsed ? 'none' : undefined}>
                         {member && (
                             <>
@@ -601,11 +339,7 @@ const GroupDetailPage = ({
                                     detail={data.detail}
                                     busy={busy}
                                     onDecision={(memberId, action) =>
-                                        void act(
-                                            `groups/${id}/members/${memberId}/respond`,
-                                            'POST',
-                                            { action },
-                                        )
+                                        void act(`groups/${id}/members/${memberId}/respond`, 'POST', { action })
                                     }
                                     onRemove={(memberId, name) =>
                                         setConfirmation({
@@ -664,7 +398,7 @@ const GroupDetailPage = ({
                             </Anchor>
                         </Box>
                     </Box>
-                </Box>
+                </GroupInformationLayout>
             </Flex>
             {editing && (
                 <GroupEditor

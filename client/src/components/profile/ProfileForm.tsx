@@ -18,13 +18,13 @@ import { LocateFixed, MapPin } from 'lucide-react'
 import { defaultHobbies, locations, type ProfileInput } from '../../api/communityApi'
 import IconText from '../shared/IconText'
 
-interface Props {
+interface ProfileFormProps {
     value: ProfileInput
     onChange: (profile: ProfileInput) => void
     hobbies?: string[]
 }
 
-const ProfileForm = ({ value, onChange, hobbies = defaultHobbies }: Props) => {
+const ProfileForm = ({ value, onChange, hobbies = defaultHobbies }: ProfileFormProps) => {
     const [locating, setLocating] = useState(false)
     const [locationError, setLocationError] = useState('')
     const update = (patch: Partial<ProfileInput>) => onChange({ ...value, ...patch })
@@ -45,9 +45,7 @@ const ProfileForm = ({ value, onChange, hobbies = defaultHobbies }: Props) => {
                 setLocating(false)
             },
             () => {
-                setLocationError(
-                    'Location access was unavailable. Choose an area or enter coordinates.',
-                )
+                setLocationError('Location access was unavailable. Choose an area or enter coordinates.')
                 setLocating(false)
             },
             { timeout: 12000 },
@@ -90,15 +88,9 @@ const ProfileForm = ({ value, onChange, hobbies = defaultHobbies }: Props) => {
                 </Group>
                 <NativeSelect
                     aria-label="Choose an area"
-                    value={
-                        locations.some((location) => location.name === value.location)
-                            ? value.location
-                            : ''
-                    }
+                    value={locations.some((location) => location.name === value.location) ? value.location : ''}
                     onChange={(event) => {
-                        const location = locations.find(
-                            (location) => location.name === event.target.value,
-                        )
+                        const location = locations.find((location) => location.name === event.target.value)
                         if (location)
                             update({
                                 location: location.name,
@@ -153,9 +145,7 @@ const ProfileForm = ({ value, onChange, hobbies = defaultHobbies }: Props) => {
                                     max={180}
                                     hideControls
                                     value={value.longitude}
-                                    onChange={(longitude) =>
-                                        update({ longitude: Number(longitude) })
-                                    }
+                                    onChange={(longitude) => update({ longitude: Number(longitude) })}
                                 />
                             </SimpleGrid>
                         </Stack>
@@ -174,20 +164,14 @@ const ProfileForm = ({ value, onChange, hobbies = defaultHobbies }: Props) => {
                     </Text>
                 }
             >
-                <Chip.Group
-                    multiple
-                    value={value.hobbies}
-                    onChange={(hobbies) => update({ hobbies })}
-                >
+                <Chip.Group multiple value={value.hobbies} onChange={(hobbies) => update({ hobbies })}>
                     <Group gap={7} mt={8}>
                         {hobbies.map((hobby) => (
                             <Chip
                                 key={hobby}
                                 value={hobby}
                                 size="xs"
-                                disabled={
-                                    !value.hobbies.includes(hobby) && value.hobbies.length >= 8
-                                }
+                                disabled={!value.hobbies.includes(hobby) && value.hobbies.length >= 8}
                             >
                                 {hobby}
                             </Chip>

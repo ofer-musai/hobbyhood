@@ -1,16 +1,7 @@
 import { useEffect, useState } from 'react'
-import {
-    ApiError,
-    communityApi,
-    type GroupDetail,
-    type GroupMeetup,
-    type Profile,
-} from '../api/communityApi'
+import { ApiError, communityApi, type GroupDetail, type GroupMeetup, type Profile } from '../api/communityApi'
 
-export default function useGroupDetail(
-    id: number,
-    onSessionChange: (profile: Profile | null) => void,
-) {
+export default function useGroupDetail(id: number, onSessionChange: (profile: Profile | null) => void) {
     const [detail, setDetail] = useState<GroupDetail | null>(null)
     const [meetups, setMeetups] = useState<GroupMeetup[]>([])
     const [error, setError] = useState('')
@@ -23,8 +14,7 @@ export default function useGroupDetail(
                     signal: controller.signal,
                 })
                 const times =
-                    result.group.membershipStatus === 'member' ||
-                    result.group.membershipStatus === 'owner'
+                    result.group.membershipStatus === 'member' || result.group.membershipStatus === 'owner'
                         ? await communityApi<GroupMeetup[]>(`groups/${id}/meetups`, {
                               signal: controller.signal,
                           })
@@ -38,10 +28,7 @@ export default function useGroupDetail(
                 if (controller.signal.aborted) return
                 if (error instanceof ApiError && error.status === 401) onSessionChange(null)
                 else {
-                    if (
-                        error instanceof ApiError &&
-                        (error.status === 403 || error.status === 404)
-                    ) {
+                    if (error instanceof ApiError && (error.status === 403 || error.status === 404)) {
                         setDetail(null)
                         setMeetups([])
                     }

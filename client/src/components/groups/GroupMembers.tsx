@@ -5,30 +5,22 @@ import type { GroupDetail, Profile } from '../../api/communityApi'
 import { line } from '../../app/theme'
 import Avatar from '../shared/Avatar'
 
-interface Props {
+interface GroupMembersProps {
     detail: GroupDetail
     busy: boolean
     onDecision: (id: number, action: 'approve' | 'decline') => void
     onRemove: (id: number, name: string) => void
 }
 
-const MemberRow = ({
-    profile,
-    children,
-    label,
-}: {
+type MemberRowProps = {
     profile: Profile
     children?: ReactNode
     label?: string
-}) => {
+}
+
+const MemberRow = ({ profile, children, label }: MemberRowProps) => {
     return (
-        <Group
-            component="article"
-            gap={12}
-            py={17}
-            wrap="wrap"
-            style={{ borderBottom: `1px solid ${line}` }}
-        >
+        <Group component="article" gap={12} py={17} wrap="wrap" style={{ borderBottom: `1px solid ${line}` }}>
             <Avatar profile={profile} />
             <Box flex="1 1 130px" miw={0}>
                 <Group gap={8}>
@@ -50,12 +42,9 @@ const MemberRow = ({
     )
 }
 
-const GroupMembers = ({ detail, busy, onDecision, onRemove }: Props) => {
+const GroupMembers = ({ detail, busy, onDecision, onRemove }: GroupMembersProps) => {
     const owner = detail.group.membershipStatus === 'owner'
-    const members = [
-        detail.group.owner,
-        ...detail.members.filter((profile) => profile.id !== detail.group.owner.id),
-    ]
+    const members = [detail.group.owner, ...detail.members.filter((profile) => profile.id !== detail.group.owner.id)]
     return (
         <Stack component="section" aria-label="Group members" gap={0}>
             {owner && (
@@ -95,14 +84,7 @@ const GroupMembers = ({ detail, busy, onDecision, onRemove }: Props) => {
                     ))}
                 </>
             )}
-            <Title
-                order={2}
-                fz={16}
-                mt={owner ? 27 : 0}
-                mb={13}
-                data-panel-section="members"
-                tabIndex={-1}
-            >
+            <Title order={2} fz={16} mt={owner ? 27 : 0} mb={13} data-panel-section="members" tabIndex={-1}>
                 <Group gap={7} component="span">
                     <Users size={18} />
                     Members{' '}

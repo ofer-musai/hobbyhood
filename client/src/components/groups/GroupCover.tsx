@@ -3,7 +3,7 @@ import { Badge, Box, Center, Image } from '@mantine/core'
 import { groupImage } from '../../utils/groups'
 import HobbyIcon from '../shared/HobbyIcon'
 
-interface Props {
+interface GroupCoverProps {
     hobby: string
     name: string
     w?: number | string | Record<string, number>
@@ -12,7 +12,9 @@ interface Props {
     badge?: boolean
 }
 
-const CoverImage = ({ hobby, name }: Pick<Props, 'hobby' | 'name'>) => {
+type CoverImageProps = Pick<GroupCoverProps, 'hobby' | 'name'>
+
+const CoverImage = ({ hobby, name }: CoverImageProps) => {
     const [failedSource, setFailedSource] = useState('')
     const source = groupImage(hobby)
 
@@ -22,8 +24,7 @@ const CoverImage = ({ hobby, name }: Pick<Props, 'hobby' | 'name'>) => {
                 h="100%"
                 c="#5f826e"
                 style={{
-                    background:
-                        'repeating-linear-gradient(135deg, #e6ede7 0 24px, #dce7df 24px 48px)',
+                    background: 'repeating-linear-gradient(135deg, #e6ede7 0 24px, #dce7df 24px 48px)',
                 }}
             >
                 <HobbyIcon hobby={hobby} size={36} />
@@ -43,7 +44,7 @@ const CoverImage = ({ hobby, name }: Pick<Props, 'hobby' | 'name'>) => {
     )
 }
 
-const GroupCover = ({ hobby, name, w, h, radius = 0, badge = false }: Props) => {
+const GroupCover = ({ hobby, name, w, h, radius = 0, badge = false }: GroupCoverProps) => {
     return (
         <Box
             pos="relative"

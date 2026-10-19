@@ -2,19 +2,15 @@ import { Button, Group, Text } from '@mantine/core'
 import { Trash2 } from 'lucide-react'
 import Dialog from './Dialog'
 
-const ConfirmDialog = ({
-    title,
-    message,
-    busy,
-    onClose,
-    onConfirm,
-}: {
+type ConfirmDialogProps = {
     title: string
     message: string
     busy: boolean
     onClose: () => void
     onConfirm: () => void
-}) => {
+}
+
+const ConfirmDialog = ({ title, message, busy, onClose, onConfirm }: ConfirmDialogProps) => {
     return (
         <Dialog title={title} onClose={onClose} busy={busy}>
             <Text fz="sm" c="dimmed">
@@ -24,12 +20,7 @@ const ConfirmDialog = ({
                 <Button variant="default" disabled={busy} onClick={onClose}>
                     Keep it
                 </Button>
-                <Button
-                    color="red"
-                    loading={busy}
-                    leftSection={<Trash2 size={15} />}
-                    onClick={onConfirm}
-                >
+                <Button color="red" loading={busy} leftSection={<Trash2 size={15} />} onClick={onConfirm}>
                     Confirm
                 </Button>
             </Group>

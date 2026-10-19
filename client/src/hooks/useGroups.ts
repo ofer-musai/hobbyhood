@@ -54,9 +54,7 @@ export default function useGroups(
             window.removeEventListener('focus', refresh)
         }
     }, [current, mine, deferredSearch, radius, sort, revision, retry, onSessionChange])
-    const visibleGroups = mine
-        ? groups
-        : groups.filter((group) => selectedHobbies.includes(group.hobby))
+    const visibleGroups = mine ? groups : groups.filter((group) => selectedHobbies.includes(group.hobby))
     return {
         groups: visibleGroups,
         search,

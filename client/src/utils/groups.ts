@@ -22,15 +22,7 @@ export function localDateTime(value: Date) {
     return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}T${pad(value.getHours())}:${pad(value.getMinutes())}`
 }
 
-export const weekdays = [
-    'Sunday',
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday',
-]
+export const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 export function newTimeDraft() {
     return {
@@ -55,11 +47,7 @@ export function serializeTime(time: TimeDraft) {
     const date = new Date()
     date.setDate(date.getDate() + ((time.dayOfWeek - date.getDay() + 7) % 7))
     date.setHours(hours, minutes, 0, 0)
-    while (
-        date.getTime() <= Date.now() ||
-        date.getHours() !== hours ||
-        date.getMinutes() !== minutes
-    ) {
+    while (date.getTime() <= Date.now() || date.getHours() !== hours || date.getMinutes() !== minutes) {
         date.setDate(date.getDate() + 7)
         date.setHours(hours, minutes, 0, 0)
     }

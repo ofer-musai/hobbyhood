@@ -2,24 +2,20 @@ import { Group, NativeSelect, SimpleGrid, Stack, TextInput, Textarea } from '@ma
 import { Clock } from 'lucide-react'
 import { weekdays, type TimeDraft } from '../../utils/groups'
 
-const TimeFields = ({
-    value,
-    onChange,
-    notes = true,
-}: {
+type TimeFieldsProps = {
     value: TimeDraft
     onChange: (value: TimeDraft) => void
     notes?: boolean
-}) => {
+}
+
+const TimeFields = ({ value, onChange, notes = true }: TimeFieldsProps) => {
     return (
         <Stack gap={12}>
             <SimpleGrid cols={{ base: 1, xs: 2 }} spacing={12}>
                 <NativeSelect
                     label="Day of the week"
                     value={value.dayOfWeek}
-                    onChange={(event) =>
-                        onChange({ ...value, dayOfWeek: Number(event.target.value) })
-                    }
+                    onChange={(event) => onChange({ ...value, dayOfWeek: Number(event.target.value) })}
                     data={weekdays.map((day, index) => ({ value: String(index), label: day }))}
                 />
                 <TextInput
@@ -34,9 +30,7 @@ const TimeFields = ({
             <NativeSelect
                 label="Duration"
                 value={value.durationMinutes}
-                onChange={(event) =>
-                    onChange({ ...value, durationMinutes: Number(event.target.value) })
-                }
+                onChange={(event) => onChange({ ...value, durationMinutes: Number(event.target.value) })}
                 data={[15, 30, 45, 60, 90, 120, 180, 240, 480].map((minutes) => ({
                     value: String(minutes),
                     label: `${minutes} min`,

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Modal } from '@mantine/core'
 
-interface Props {
+interface DialogProps {
     title: string
     children: ReactNode
     onClose: () => void
@@ -10,7 +10,7 @@ interface Props {
     closeLabel?: string
 }
 
-const Dialog = ({ title, children, onClose, size, busy = false, closeLabel = 'Close' }: Props) => {
+const Dialog = ({ title, children, onClose, size, busy = false, closeLabel = 'Close' }: DialogProps) => {
     return (
         <Modal
             opened

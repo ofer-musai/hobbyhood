@@ -21,12 +21,7 @@ const App = () => {
                 {session.error && (
                     <Alert color="orange" radius={0} styles={{ message: { textAlign: 'center' } }}>
                         {session.error}
-                        <Button
-                            variant="subtle"
-                            size="compact-xs"
-                            ml="sm"
-                            onClick={() => location.reload()}
-                        >
+                        <Button variant="subtle" size="compact-xs" ml="sm" onClick={() => location.reload()}>
                             Retry
                         </Button>
                     </Alert>

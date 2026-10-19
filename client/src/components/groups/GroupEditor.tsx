@@ -20,7 +20,7 @@ import { newTimeDraft, serializeTime } from '../../utils/groups'
 import Dialog from '../shared/Dialog'
 import TimeFields from './TimeFields'
 
-interface Props {
+interface GroupEditorProps {
     current: Profile
     hobbies: string[]
     existing?: HobbyGroup
@@ -28,7 +28,7 @@ interface Props {
     onSaved: (id: number) => void
 }
 
-const GroupEditor = ({ current, hobbies, existing, onClose, onSaved }: Props) => {
+const GroupEditor = ({ current, hobbies, existing, onClose, onSaved }: GroupEditorProps) => {
     const [draft, setDraft] = useState({
         name: existing?.name ?? '',
         description: existing?.description ?? '',
@@ -68,16 +68,13 @@ const GroupEditor = ({ current, hobbies, existing, onClose, onSaved }: Props) =>
         setSaving(true)
         setError('')
         try {
-            const result = await communityApi<{ id: number }>(
-                existing ? `groups/${existing.id}` : 'groups',
-                {
-                    method: existing ? 'PUT' : 'POST',
-                    body: JSON.stringify({
-                        ...draft,
-                        ...(existing ? {} : { timeOptions: times.map(serializeTime) }),
-                    }),
-                },
-            )
+            const result = await communityApi<{ id: number }>(existing ? `groups/${existing.id}` : 'groups', {
+                method: existing ? 'PUT' : 'POST',
+                body: JSON.stringify({
+                    ...draft,
+                    ...(existing ? {} : { timeOptions: times.map(serializeTime) }),
+                }),
+            })
             onSaved(result.id)
         } catch (error) {
             setError(error instanceof Error ? error.message : 'Unable to save the group.')
@@ -86,12 +83,7 @@ const GroupEditor = ({ current, hobbies, existing, onClose, onSaved }: Props) =>
         }
     }
     return (
-        <Dialog
-            title={existing ? 'Edit group' : 'Create a group'}
-            size={580}
-            onClose={onClose}
-            busy={saving}
-        >
+        <Dialog title={existing ? 'Edit group' : 'Create a group'} size={580} onClose={onClose} busy={saving}>
             <form onSubmit={(event) => void submit(event)}>
                 <Stack gap={16}>
                     <TextInput
@@ -113,9 +105,7 @@ const GroupEditor = ({ current, hobbies, existing, onClose, onSaved }: Props) =>
                         rows={3}
                         maxLength={1500}
                         value={draft.description}
-                        onChange={(event) =>
-                            setDraft({ ...draft, description: event.target.value })
-                        }
+                        onChange={(event) => setDraft({ ...draft, description: event.target.value })}
                         placeholder="What brings your group together?"
                     />
                     <TextInput
@@ -149,9 +139,7 @@ const GroupEditor = ({ current, hobbies, existing, onClose, onSaved }: Props) =>
                                 max={90}
                                 hideControls
                                 value={draft.latitude}
-                                onChange={(latitude) =>
-                                    setDraft({ ...draft, latitude: Number(latitude) })
-                                }
+                                onChange={(latitude) => setDraft({ ...draft, latitude: Number(latitude) })}
                             />
                             <NumberInput
                                 label="Longitude"
@@ -160,9 +148,7 @@ const GroupEditor = ({ current, hobbies, existing, onClose, onSaved }: Props) =>
                                 max={180}
                                 hideControls
                                 value={draft.longitude}
-                                onChange={(longitude) =>
-                                    setDraft({ ...draft, longitude: Number(longitude) })
-                                }
+                                onChange={(longitude) => setDraft({ ...draft, longitude: Number(longitude) })}
                             />
                         </SimpleGrid>
                     </Stack>
@@ -191,11 +177,7 @@ const GroupEditor = ({ current, hobbies, existing, onClose, onSaved }: Props) =>
                                                 aria-label={`Remove time ${index + 1}`}
                                                 disabled={times.length === 1}
                                                 onClick={() =>
-                                                    setTimes(
-                                                        times.filter(
-                                                            (_, position) => position !== index,
-                                                        ),
-                                                    )
+                                                    setTimes(times.filter((_, position) => position !== index))
                                                 }
                                             >
                                                 <Trash2 size={15} />
@@ -206,9 +188,7 @@ const GroupEditor = ({ current, hobbies, existing, onClose, onSaved }: Props) =>
                                             notes={false}
                                             onChange={(value) =>
                                                 setTimes(
-                                                    times.map((item, position) =>
-                                                        position === index ? value : item,
-                                                    ),
+                                                    times.map((item, position) => (position === index ? value : item)),
                                                 )
                                             }
                                         />
@@ -238,12 +218,7 @@ const GroupEditor = ({ current, hobbies, existing, onClose, onSaved }: Props) =>
                         <Button variant="default" disabled={saving} onClick={onClose}>
                             Cancel
                         </Button>
-                        <Button
-                            type="submit"
-                            loading={saving}
-                            disabled={locating}
-                            leftSection={<Check size={16} />}
-                        >
+                        <Button type="submit" loading={saving} disabled={locating} leftSection={<Check size={16} />}>
                             {existing ? 'Save changes' : 'Create group'}
                         </Button>
                     </Group>

@@ -6,7 +6,7 @@ import Avatar from '../shared/Avatar'
 import Dialog from '../shared/Dialog'
 import ProfileForm from './ProfileForm'
 
-interface Props {
+interface ProfileDialogProps {
     current: Profile
     hobbies: string[]
     onClose: () => void
@@ -14,7 +14,7 @@ interface Props {
     onLogout: () => void
 }
 
-const ProfileDialog = ({ current, hobbies, onClose, onSaved, onLogout }: Props) => {
+const ProfileDialog = ({ current, hobbies, onClose, onSaved, onLogout }: ProfileDialogProps) => {
     const [draft, setDraft] = useState<ProfileInput>({ ...current, hobbies: [...current.hobbies] })
     const [error, setError] = useState('')
     const [saving, setSaving] = useState(false)
@@ -23,9 +23,7 @@ const ProfileDialog = ({ current, hobbies, onClose, onSaved, onLogout }: Props) 
         setSaving(true)
         setError('')
         try {
-            onSaved(
-                await communityApi<Profile>('me', { method: 'PUT', body: JSON.stringify(draft) }),
-            )
+            onSaved(await communityApi<Profile>('me', { method: 'PUT', body: JSON.stringify(draft) }))
         } catch (error) {
             setError(error instanceof Error ? error.message : 'Unable to save your profile.')
         } finally {

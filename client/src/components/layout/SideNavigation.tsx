@@ -1,7 +1,7 @@
 import { ActionIcon, Flex } from '@mantine/core'
 import { CircleHelp, Compass, LogOut, UserRound, Users, type LucideIcon } from 'lucide-react'
 
-interface Props {
+interface SideNavigationProps {
     view: string
     horizontal?: boolean
     onNavigate: (view: 'discover' | 'groups') => void
@@ -10,17 +10,14 @@ interface Props {
     onLogout: () => void
 }
 
-const NavigationIcon = ({
-    label,
-    Icon,
-    onClick,
-    active = false,
-}: {
+type NavigationIconProps = {
     label: string
     Icon: LucideIcon
     onClick: () => void
     active?: boolean
-}) => {
+}
+
+const NavigationIcon = ({ label, Icon, onClick, active = false }: NavigationIconProps) => {
     return (
         <ActionIcon
             size={44}
@@ -36,14 +33,9 @@ const NavigationIcon = ({
     )
 }
 
-const SideNavigation = ({
-    view,
-    horizontal = false,
-    onNavigate,
-    onProfile,
-    onHelp,
-    onLogout,
-}: Props) => {
+const SideNavigation = (componentProps: SideNavigationProps) => {
+    const { view, horizontal = false, onNavigate, onProfile, onHelp, onLogout } = componentProps
+
     const direction = horizontal ? 'row' : 'column'
     return (
         <Flex

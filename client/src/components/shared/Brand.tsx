@@ -1,7 +1,9 @@
 import { Group, Text, ThemeIcon } from '@mantine/core'
 import { Sparkles } from 'lucide-react'
 
-const Brand = ({ inverted = false, size = 25 }: { inverted?: boolean; size?: number }) => {
+type BrandProps = { inverted?: boolean; size?: number }
+
+const Brand = ({ inverted = false, size = 25 }: BrandProps) => {
     return (
         <Group gap={9} wrap="nowrap" c={inverted ? 'white' : undefined}>
             <ThemeIcon
@@ -10,11 +12,7 @@ const Brand = ({ inverted = false, size = 25 }: { inverted?: boolean; size?: num
                 variant={inverted ? 'white' : 'filled'}
                 style={{ transform: 'rotate(-7deg)' }}
             >
-                <Sparkles
-                    size={Math.round(size * 0.9)}
-                    strokeWidth={2.2}
-                    style={{ transform: 'rotate(7deg)' }}
-                />
+                <Sparkles size={Math.round(size * 0.9)} strokeWidth={2.2} style={{ transform: 'rotate(7deg)' }} />
             </ThemeIcon>
             <Text ff="heading" fw={800} fz={size} lh={1}>
                 hobbyhood

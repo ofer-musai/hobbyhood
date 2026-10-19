@@ -12,13 +12,8 @@ export default function useSession() {
         communityApi<Profile>('me', { signal: controller.signal })
             .then(setCurrent)
             .catch((error) => {
-                if (
-                    !controller.signal.aborted &&
-                    !(error instanceof ApiError && error.status === 401)
-                )
-                    setError(
-                        'The server is unavailable. Please check that the API is running and try again.',
-                    )
+                if (!controller.signal.aborted && !(error instanceof ApiError && error.status === 401))
+                    setError('The server is unavailable. Please check that the API is running and try again.')
             })
             .finally(() => {
                 if (!controller.signal.aborted) setInitializing(false)

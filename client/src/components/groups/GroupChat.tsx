@@ -1,17 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import {
-    ActionIcon,
-    Alert,
-    Box,
-    Button,
-    Center,
-    Group,
-    Loader,
-    Stack,
-    Text,
-    Textarea,
-    Title,
-} from '@mantine/core'
+import { ActionIcon, Alert, Box, Button, Center, Group, Loader, Stack, Text, Textarea, Title } from '@mantine/core'
 import { MessageCircle, Send, Trash2 } from 'lucide-react'
 import {
     ApiError,
@@ -26,12 +14,14 @@ import Avatar from '../shared/Avatar'
 import ConfirmDialog from '../shared/ConfirmDialog'
 
 function mergeMessages(before: ChatMessage[], incoming: ChatMessage[]) {
-    return [
-        ...new Map([...before, ...incoming].map((message) => [message.id, message])).values(),
-    ].sort((first, second) => first.id - second.id)
+    return [...new Map([...before, ...incoming].map((message) => [message.id, message])).values()].sort(
+        (first, second) => first.id - second.id,
+    )
 }
 
-const GroupChat = ({ group, current }: { group: HobbyGroup; current: Profile }) => {
+type GroupChatProps = { group: HobbyGroup; current: Profile }
+
+const GroupChat = ({ group, current }: GroupChatProps) => {
     const [messages, setMessages] = useState<ChatMessage[]>([])
     const [hasOlder, setHasOlder] = useState(false)
     const [loadingOlder, setLoadingOlder] = useState(false)
@@ -54,10 +44,9 @@ const GroupChat = ({ group, current }: { group: HobbyGroup; current: Profile }) 
             try {
                 if (cursor > 0) {
                     for (;;) {
-                        const next = await communityApi<ChatPage>(
-                            `groups/${group.id}/messages?afterId=${cursor}`,
-                            { signal: controller.signal },
-                        )
+                        const next = await communityApi<ChatPage>(`groups/${group.id}/messages?afterId=${cursor}`, {
+                            signal: controller.signal,
+                        })
                         if (controller.signal.aborted) return
                         setMessages((previous) => mergeMessages(previous, next.messages))
                         cursor = next.messages[next.messages.length - 1]?.id ?? cursor
@@ -74,9 +63,7 @@ const GroupChat = ({ group, current }: { group: HobbyGroup; current: Profile }) 
                 } else
                     setMessages((previous) =>
                         mergeMessages(
-                            previous.filter(
-                                (message) => message.id < (latest.messages[0]?.id ?? 0),
-                            ),
+                            previous.filter((message) => message.id < (latest.messages[0]?.id ?? 0)),
                             latest.messages,
                         ),
                     )
@@ -84,8 +71,7 @@ const GroupChat = ({ group, current }: { group: HobbyGroup; current: Profile }) 
                 setError('')
             } catch (error) {
                 if (controller.signal.aborted) return
-                if (error instanceof ApiError && (error.status === 403 || error.status === 404))
-                    setMessages([])
+                if (error instanceof ApiError && (error.status === 403 || error.status === 404)) setMessages([])
                 setError(error instanceof Error ? error.message : 'Unable to load chat.')
             } finally {
                 refreshing = false
@@ -114,9 +100,7 @@ const GroupChat = ({ group, current }: { group: HobbyGroup; current: Profile }) 
         if (loadingOlder || !messages.length) return
         setLoadingOlder(true)
         try {
-            const result = await communityApi<ChatPage>(
-                `groups/${group.id}/messages?beforeId=${messages[0].id}`,
-            )
+            const result = await communityApi<ChatPage>(`groups/${group.id}/messages?beforeId=${messages[0].id}`)
             prependHeight.current = feed.current?.scrollHeight ?? null
             following.current = false
             setMessages((previous) => mergeMessages(result.messages, previous))
@@ -176,10 +160,7 @@ const GroupChat = ({ group, current }: { group: HobbyGroup; current: Profile }) 
                 onScroll={() => {
                     if (feed.current)
                         following.current =
-                            feed.current.scrollHeight -
-                                feed.current.scrollTop -
-                                feed.current.clientHeight <
-                            80
+                            feed.current.scrollHeight - feed.current.scrollTop - feed.current.clientHeight < 80
                 }}
             >
                 {hasOlder && (
@@ -209,14 +190,7 @@ const GroupChat = ({ group, current }: { group: HobbyGroup; current: Profile }) 
                 {messages.map((message) => {
                     const own = message.author.id === current.id
                     return (
-                        <Group
-                            component="article"
-                            key={message.id}
-                            gap={11}
-                            wrap="nowrap"
-                            align="flex-start"
-                            miw={0}
-                        >
+                        <Group component="article" key={message.id} gap={11} wrap="nowrap" align="flex-start" miw={0}>
                             <Avatar profile={message.author} size={32} />
                             <Box
                                 flex={1}
@@ -228,12 +202,7 @@ const GroupChat = ({ group, current }: { group: HobbyGroup; current: Profile }) 
                                     <Text fz={12} fw={700}>
                                         {message.author.name}
                                     </Text>
-                                    <Text
-                                        component="time"
-                                        fz={9}
-                                        c="dimmed"
-                                        dateTime={message.createdAtUtc}
-                                    >
+                                    <Text component="time" fz={9} c="dimmed" dateTime={message.createdAtUtc}>
                                         {new Intl.DateTimeFormat(undefined, {
                                             month: 'short',
                                             day: 'numeric',
@@ -291,11 +260,7 @@ const GroupChat = ({ group, current }: { group: HobbyGroup; current: Profile }) 
                     value={text}
                     onChange={(event) => setText(event.target.value)}
                     onKeyDown={(event) => {
-                        if (
-                            event.key === 'Enter' &&
-                            !event.shiftKey &&
-                            !event.nativeEvent.isComposing
-                        ) {
+                        if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                             event.preventDefault()
                             event.currentTarget.form?.requestSubmit()
                         }

@@ -1,7 +1,7 @@
 import { useState, type ComponentProps } from 'react'
 import { AppShell } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useMatch, useNavigate } from 'react-router-dom'
 import { communityApi, type Profile } from '../api/communityApi'
 import GroupsPage from '../pages/GroupsPage'
 import GroupPage from '../pages/GroupPage'
@@ -12,10 +12,9 @@ import AboutDialog from '../components/layout/AboutDialog'
 import ProfileDialog from '../components/profile/ProfileDialog'
 import Toast from '../components/shared/Toast'
 
-const WorkspaceNavigation = ({
-    mobile,
-    ...props
-}: ComponentProps<typeof SideNavigation> & { mobile: boolean }) => {
+type WorkspaceNavigationProps = ComponentProps<typeof SideNavigation> & { mobile: boolean }
+
+const WorkspaceNavigation = ({ mobile, ...props }: WorkspaceNavigationProps) => {
     if (mobile) {
         return (
             <AppShell.Footer px={16}>
@@ -31,18 +30,19 @@ const WorkspaceNavigation = ({
     )
 }
 
-const CommunityWorkspace = ({
-    current,
-    hobbies,
-    onSessionChange,
-}: {
+type CommunityWorkspaceProps = {
     current: Profile
     hobbies: string[]
     onSessionChange: (profile: Profile | null) => void
-}) => {
+}
+
+const CommunityWorkspace = ({ current, hobbies, onSessionChange }: CommunityWorkspaceProps) => {
     const navigate = useNavigate()
     const { pathname } = useLocation()
     const mobile = useMediaQuery('(max-width: 36em)') ?? false
+    const compactPanel = useMediaQuery('(max-width: 48em)') ?? false
+    const groupPage = useMatch('/groups/:id') !== null
+    const [panelCollapsed, setPanelCollapsed] = useState(false)
     const view = pathname === '/my-groups' ? 'groups' : 'discover'
     const [profileOpen, setProfileOpen] = useState(false)
     const [helpOpen, setHelpOpen] = useState(false)
@@ -50,8 +50,7 @@ const CommunityWorkspace = ({
     const [revision, setRevision] = useState(0)
     const [toast, setToast] = useState('')
     const onProfile = () => setProfileOpen(true)
-    const onNavigate = (next: 'discover' | 'groups') =>
-        navigate(next === 'groups' ? '/my-groups' : '/groups')
+    const onNavigate = (next: 'discover' | 'groups') => navigate(next === 'groups' ? '/my-groups' : '/groups')
     const logout = async () => {
         try {
             await communityApi('logout', { method: 'POST' })
@@ -66,14 +65,17 @@ const CommunityWorkspace = ({
             header={{ height: { base: 65, xs: 76 } }}
             navbar={{ width: 80, breakpoint: 'xs', collapsed: { mobile: true } }}
             footer={{ height: 64, collapsed: !mobile }}
+            aside={{
+                width: panelCollapsed ? 52 : 380,
+                breakpoint: 0,
+                collapsed: {
+                    desktop: !groupPage || compactPanel,
+                    mobile: !groupPage || compactPanel,
+                },
+            }}
         >
             <AppShell.Header>
-                <AppHeader
-                    current={current}
-                    view={view}
-                    onNavigate={onNavigate}
-                    onProfile={onProfile}
-                />
+                <AppHeader current={current} view={view} onNavigate={onNavigate} onProfile={onProfile} />
             </AppShell.Header>
             <WorkspaceNavigation
                 mobile={mobile}
@@ -84,7 +86,9 @@ const CommunityWorkspace = ({
                 onLogout={() => void logout()}
             />
             <AppShell.Main
-                style={{ background: 'linear-gradient(180deg, #edf2f4 0, #f7f9fa 340px)' }}
+                style={{
+                    background: 'linear-gradient(180deg, #edf2f4 0, #f7f9fa 340px)',
+                }}
             >
                 <Routes>
                     <Route
@@ -123,6 +127,8 @@ const CommunityWorkspace = ({
                                 current={current}
                                 hobbies={hobbies}
                                 onSessionChange={onSessionChange}
+                                panelCollapsed={panelCollapsed}
+                                onPanelCollapsedChange={setPanelCollapsed}
                             />
                         }
                     />

@@ -22,7 +22,9 @@ import Brand from '../components/shared/Brand'
 import Eyebrow from '../components/shared/Eyebrow'
 import IconText from '../components/shared/IconText'
 
-const AuthPage = ({ onLogin }: { onLogin: (profile: Profile) => void }) => {
+type AuthPageProps = { onLogin: (profile: Profile) => void }
+
+const AuthPage = ({ onLogin }: AuthPageProps) => {
     const [register, setRegister] = useState(false)
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
@@ -96,14 +98,7 @@ const AuthPage = ({ onLogin }: { onLogin: (profile: Profile) => void }) => {
                         Somewhere close to home
                     </IconText>
                 </Stack>
-                <Text
-                    pos="absolute"
-                    bottom={38}
-                    left={55}
-                    fz={10}
-                    c="#e7eadb"
-                    style={{ zIndex: 1 }}
-                >
+                <Text pos="absolute" bottom={38} left={55} fz={10} c="#e7eadb" style={{ zIndex: 1 }}>
                     A little more offline. A lot more together.
                 </Text>
             </Box>
@@ -129,9 +124,7 @@ const AuthPage = ({ onLogin }: { onLogin: (profile: Profile) => void }) => {
                         {register ? 'Make yourself at home.' : 'Welcome to the neighborhood.'}
                     </Title>
                     <Text fz="sm" c="dimmed">
-                        {register
-                            ? 'Make room for something you love.'
-                            : 'Good to have you here. Come on in.'}
+                        {register ? 'Make room for something you love.' : 'Good to have you here. Come on in.'}
                     </Text>
                     <Tabs
                         value={register ? 'register' : 'login'}

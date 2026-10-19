@@ -4,7 +4,9 @@ import { line } from '../../app/theme'
 import MinimalMapLayer from './MinimalMapLayer'
 import 'leaflet/dist/leaflet.css'
 
-const GroupVenueMap = ({ group }: { group: HobbyGroup }) => {
+type GroupVenueMapProps = { group: HobbyGroup }
+
+const GroupVenueMap = ({ group }: GroupVenueMapProps) => {
     return (
         <MapContainer
             key={`${group.latitude}:${group.longitude}`}

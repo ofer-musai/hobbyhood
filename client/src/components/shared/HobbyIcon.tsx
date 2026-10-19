@@ -14,7 +14,9 @@ import {
     Waves,
 } from 'lucide-react'
 
-const HobbyIcon = ({ hobby, size = 15 }: { hobby: string; size?: number }) => {
+type HobbyIconProps = { hobby: string; size?: number }
+
+const HobbyIcon = ({ hobby, size = 15 }: HobbyIconProps) => {
     if (hobby === 'Hiking') return <Mountain size={size} />
     if (hobby === 'Photography') return <Camera size={size} />
     if (hobby === 'Coffee') return <Coffee size={size} />
