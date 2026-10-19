@@ -1,13 +1,7 @@
 import { Group, Text, ThemeIcon } from '@mantine/core'
 import { Sparkles } from 'lucide-react'
 
-export default function Brand({
-    inverted = false,
-    size = 25,
-}: {
-    inverted?: boolean
-    size?: number
-}) {
+const Brand = ({ inverted = false, size = 25 }: { inverted?: boolean; size?: number }) => {
     return (
         <Group gap={9} wrap="nowrap" c={inverted ? 'white' : undefined}>
             <ThemeIcon
@@ -31,3 +25,5 @@ export default function Brand({
         </Group>
     )
 }
+
+export default Brand

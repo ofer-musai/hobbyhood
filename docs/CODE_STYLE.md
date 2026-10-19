@@ -1,0 +1,41 @@
+# Client Code Style
+
+These rules are required for all contributors and coding assistants working anywhere under `client/`, including every subfolder. Reviewers must reject new violations.
+
+## React Components
+
+- Do not store JSX elements, fragments, or mapped JSX lists in local variables such as `const details = (...)`. Render them directly or extract a named component.
+- Declare every React component as a named, PascalCase arrow function at module scope: `const GroupCard = (...) => { ... }`. Do not use function declarations or function expressions for components. Ordinary non-component utilities may remain function declarations.
+- Do not use local render helpers such as `const renderItem = (...) => (...)`. Extract a named arrow-function component at module scope and render it with JSX. A component arrow function is allowed; a variable holding an already-created JSX element is not.
+- Keep extracted components in the same file unless they are shared across files. Never define components inside another component.
+- Do not choose between JSX trees with a ternary. Extract the branches into named components and select them with `if` and early returns.
+- Keep common wrappers in one component rather than duplicating layout, event handlers, or accessibility behavior. Add a small content selector component when needed.
+- Scalar ternaries for labels, props, styles, and numeric values are allowed. Inline `.map()` callbacks and `condition && <Component />` are allowed when rendered directly, not assigned to variables.
+- Preserve behavior, accessibility, responsive layouts, and existing component APIs during extraction. Give extracted components explicit, narrowly scoped prop types.
+
+```tsx
+const GroupCardContent = ({ group, compact }: ContentProps) => {
+    if (compact) {
+        return <CompactGroupContent group={group} />
+    }
+
+    return <GroupContent group={group} />
+}
+
+export default GroupCardContent
+```
+
+## Formatting And Checks
+
+Use the client Prettier configuration: four-space indentation, single quotes, no semicolons, and a 100-column print width. Do not manually compress JSX.
+
+VS Code uses Prettier for format-on-save and ESLint for fixable code issues. Install the workspace's recommended extensions. ESLint requires arrow-function components and reports prohibited JSX variables, render helpers, nested components, and JSX ternaries; these structural changes must be fixed manually.
+
+Run these commands from the repository root before submitting client changes:
+
+```sh
+npm --prefix client run format:check
+npm --prefix client run lint
+npm --prefix client run test:style
+npm --prefix client run build
+```

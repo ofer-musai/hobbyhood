@@ -2,7 +2,7 @@ import { Paper, Stack, Text } from '@mantine/core'
 import Brand from '../shared/Brand'
 import Dialog from '../shared/Dialog'
 
-export default function AboutDialog({ onClose }: { onClose: () => void }) {
+const AboutDialog = ({ onClose }: { onClose: () => void }) => {
     return (
         <Dialog title="A little closer, together." onClose={onClose}>
             <Stack gap={18} py={5}>
@@ -24,3 +24,5 @@ export default function AboutDialog({ onClose }: { onClose: () => void }) {
         </Dialog>
     )
 }
+
+export default AboutDialog

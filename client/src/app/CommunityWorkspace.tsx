@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { AppShell } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
@@ -12,7 +12,26 @@ import AboutDialog from '../components/layout/AboutDialog'
 import ProfileDialog from '../components/profile/ProfileDialog'
 import Toast from '../components/shared/Toast'
 
-export default function CommunityWorkspace({
+const WorkspaceNavigation = ({
+    mobile,
+    ...props
+}: ComponentProps<typeof SideNavigation> & { mobile: boolean }) => {
+    if (mobile) {
+        return (
+            <AppShell.Footer px={16}>
+                <SideNavigation {...props} horizontal />
+            </AppShell.Footer>
+        )
+    }
+
+    return (
+        <AppShell.Navbar py={25}>
+            <SideNavigation {...props} />
+        </AppShell.Navbar>
+    )
+}
+
+const CommunityWorkspace = ({
     current,
     hobbies,
     onSessionChange,
@@ -20,7 +39,7 @@ export default function CommunityWorkspace({
     current: Profile
     hobbies: string[]
     onSessionChange: (profile: Profile | null) => void
-}) {
+}) => {
     const navigate = useNavigate()
     const { pathname } = useLocation()
     const mobile = useMediaQuery('(max-width: 36em)') ?? false
@@ -42,17 +61,6 @@ export default function CommunityWorkspace({
             setToast('Unable to log out. Please try again.')
         }
     }
-    const navigation = (
-        <SideNavigation
-            horizontal={mobile}
-            view={view}
-            onNavigate={onNavigate}
-            onProfile={onProfile}
-            onHelp={() => setHelpOpen(true)}
-            onLogout={() => void logout()}
-        />
-    )
-
     return (
         <AppShell
             header={{ height: { base: 65, xs: 76 } }}
@@ -67,11 +75,14 @@ export default function CommunityWorkspace({
                     onProfile={onProfile}
                 />
             </AppShell.Header>
-            {mobile ? (
-                <AppShell.Footer px={16}>{navigation}</AppShell.Footer>
-            ) : (
-                <AppShell.Navbar py={25}>{navigation}</AppShell.Navbar>
-            )}
+            <WorkspaceNavigation
+                mobile={mobile}
+                view={view}
+                onNavigate={onNavigate}
+                onProfile={onProfile}
+                onHelp={() => setHelpOpen(true)}
+                onLogout={() => void logout()}
+            />
             <AppShell.Main
                 style={{ background: 'linear-gradient(180deg, #edf2f4 0, #f7f9fa 340px)' }}
             >
@@ -148,3 +159,5 @@ export default function CommunityWorkspace({
         </AppShell>
     )
 }
+
+export default CommunityWorkspace

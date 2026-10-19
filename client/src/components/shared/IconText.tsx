@@ -2,12 +2,12 @@ import type { ReactNode } from 'react'
 import { Box, Group, type GroupProps } from '@mantine/core'
 import type { LucideIcon } from 'lucide-react'
 
-export default function IconText({
+const IconText = ({
     icon: Icon,
     size = 14,
     children,
     ...props
-}: GroupProps & { icon: LucideIcon; size?: number; children: ReactNode }) {
+}: GroupProps & { icon: LucideIcon; size?: number; children: ReactNode }) => {
     return (
         <Group gap={6} wrap="nowrap" {...props}>
             <Icon size={size} style={{ flexShrink: 0 }} aria-hidden="true" />
@@ -17,3 +17,5 @@ export default function IconText({
         </Group>
     )
 }
+
+export default IconText

@@ -24,7 +24,7 @@ interface Props {
     hobbies?: string[]
 }
 
-export default function ProfileForm({ value, onChange, hobbies = defaultHobbies }: Props) {
+const ProfileForm = ({ value, onChange, hobbies = defaultHobbies }: Props) => {
     const [locating, setLocating] = useState(false)
     const [locationError, setLocationError] = useState('')
     const update = (patch: Partial<ProfileInput>) => onChange({ ...value, ...patch })
@@ -198,3 +198,5 @@ export default function ProfileForm({ value, onChange, hobbies = defaultHobbies 
         </Stack>
     )
 }
+
+export default ProfileForm

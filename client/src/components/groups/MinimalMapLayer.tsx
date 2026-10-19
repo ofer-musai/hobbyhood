@@ -73,7 +73,7 @@ const style: StyleSpecification = {
     ],
 }
 
-export default function MinimalMapLayer() {
+const MinimalMapLayer = () => {
     const map = useMap()
     useEffect(() => {
         const layer = maplibreGL({ style }).addTo(map)
@@ -83,3 +83,5 @@ export default function MinimalMapLayer() {
     }, [map])
     return null
 }
+
+export default MinimalMapLayer

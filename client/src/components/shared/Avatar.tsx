@@ -1,7 +1,7 @@
 import { Avatar as MantineAvatar } from '@mantine/core'
 import type { Profile } from '../../api/communityApi'
 
-export default function Avatar({ profile, size = 42 }: { profile: Profile; size?: number }) {
+const Avatar = ({ profile, size = 42 }: { profile: Profile; size?: number }) => {
     return (
         <MantineAvatar
             src={profile.avatar || null}
@@ -13,3 +13,5 @@ export default function Avatar({ profile, size = 42 }: { profile: Profile; size?
         />
     )
 }
+
+export default Avatar

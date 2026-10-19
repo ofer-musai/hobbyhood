@@ -12,9 +12,38 @@ interface Props {
     badge?: boolean
 }
 
-export default function GroupCover({ hobby, name, w, h, radius = 0, badge = false }: Props) {
+const CoverImage = ({ hobby, name }: Pick<Props, 'hobby' | 'name'>) => {
     const [failedSource, setFailedSource] = useState('')
     const source = groupImage(hobby)
+
+    if (failedSource === source) {
+        return (
+            <Center
+                h="100%"
+                c="#5f826e"
+                style={{
+                    background:
+                        'repeating-linear-gradient(135deg, #e6ede7 0 24px, #dce7df 24px 48px)',
+                }}
+            >
+                <HobbyIcon hobby={hobby} size={36} />
+            </Center>
+        )
+    }
+
+    return (
+        <Image
+            src={source}
+            alt={`${hobby} group: ${name}`}
+            h="100%"
+            w="100%"
+            fit="cover"
+            onError={() => setFailedSource(source)}
+        />
+    )
+}
+
+const GroupCover = ({ hobby, name, w, h, radius = 0, badge = false }: Props) => {
     return (
         <Box
             pos="relative"
@@ -28,27 +57,7 @@ export default function GroupCover({ hobby, name, w, h, radius = 0, badge = fals
                 flexShrink: 0,
             }}
         >
-            {failedSource !== source ? (
-                <Image
-                    src={source}
-                    alt={`${hobby} group: ${name}`}
-                    h="100%"
-                    w="100%"
-                    fit="cover"
-                    onError={() => setFailedSource(source)}
-                />
-            ) : (
-                <Center
-                    h="100%"
-                    c="#5f826e"
-                    style={{
-                        background:
-                            'repeating-linear-gradient(135deg, #e6ede7 0 24px, #dce7df 24px 48px)',
-                    }}
-                >
-                    <HobbyIcon hobby={hobby} size={36} />
-                </Center>
-            )}
+            <CoverImage hobby={hobby} name={name} />
             {badge && (
                 <Badge
                     pos="absolute"
@@ -67,3 +76,5 @@ export default function GroupCover({ hobby, name, w, h, radius = 0, badge = fals
         </Box>
     )
 }
+
+export default GroupCover

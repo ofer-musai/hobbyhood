@@ -10,14 +10,7 @@ interface Props {
     closeLabel?: string
 }
 
-export default function Dialog({
-    title,
-    children,
-    onClose,
-    size,
-    busy = false,
-    closeLabel = 'Close',
-}: Props) {
+const Dialog = ({ title, children, onClose, size, busy = false, closeLabel = 'Close' }: Props) => {
     return (
         <Modal
             opened
@@ -34,3 +27,5 @@ export default function Dialog({
         </Modal>
     )
 }
+
+export default Dialog

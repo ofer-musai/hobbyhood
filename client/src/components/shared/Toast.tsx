@@ -1,8 +1,10 @@
 import { Notification } from '@mantine/core'
 import { Check } from 'lucide-react'
 
-export default function Toast({ message, onDismiss }: { message: string; onDismiss: () => void }) {
-    return message ? (
+const Toast = ({ message, onDismiss }: { message: string; onDismiss: () => void }) => {
+    if (!message) return null
+
+    return (
         <Notification
             role="status"
             icon={<Check size={17} />}
@@ -20,5 +22,7 @@ export default function Toast({ message, onDismiss }: { message: string; onDismi
         >
             {message}
         </Notification>
-    ) : null
+    )
 }
+
+export default Toast

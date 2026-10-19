@@ -31,7 +31,7 @@ function mergeMessages(before: ChatMessage[], incoming: ChatMessage[]) {
     ].sort((first, second) => first.id - second.id)
 }
 
-export default function GroupChat({ group, current }: { group: HobbyGroup; current: Profile }) {
+const GroupChat = ({ group, current }: { group: HobbyGroup; current: Profile }) => {
     const [messages, setMessages] = useState<ChatMessage[]>([])
     const [hasOlder, setHasOlder] = useState(false)
     const [loadingOlder, setLoadingOlder] = useState(false)
@@ -324,3 +324,5 @@ export default function GroupChat({ group, current }: { group: HobbyGroup; curre
         </Stack>
     )
 }
+
+export default GroupChat

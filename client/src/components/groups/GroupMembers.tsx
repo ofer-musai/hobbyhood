@@ -12,7 +12,7 @@ interface Props {
     onRemove: (id: number, name: string) => void
 }
 
-function MemberRow({
+const MemberRow = ({
     profile,
     children,
     label,
@@ -20,7 +20,7 @@ function MemberRow({
     profile: Profile
     children?: ReactNode
     label?: string
-}) {
+}) => {
     return (
         <Group
             component="article"
@@ -50,7 +50,7 @@ function MemberRow({
     )
 }
 
-export default function GroupMembers({ detail, busy, onDecision, onRemove }: Props) {
+const GroupMembers = ({ detail, busy, onDecision, onRemove }: Props) => {
     const owner = detail.group.membershipStatus === 'owner'
     const members = [
         detail.group.owner,
@@ -134,3 +134,5 @@ export default function GroupMembers({ detail, busy, onDecision, onRemove }: Pro
         </Stack>
     )
 }
+
+export default GroupMembers

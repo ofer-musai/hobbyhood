@@ -11,8 +11,18 @@ interface Props {
     onProfile: () => void
 }
 
-export default function AppHeader({ current, view, onNavigate, onProfile }: Props) {
-    const navItem = (target: 'discover' | 'groups', label: string, Icon: typeof Compass) => (
+const NavigationButton = ({
+    target,
+    label,
+    Icon,
+    view,
+    onNavigate,
+}: Pick<Props, 'view' | 'onNavigate'> & {
+    target: 'discover' | 'groups'
+    label: string
+    Icon: typeof Compass
+}) => {
+    return (
         <Button
             variant={view === target ? 'light' : 'subtle'}
             color={view === target ? 'forest' : 'gray'}
@@ -23,12 +33,27 @@ export default function AppHeader({ current, view, onNavigate, onProfile }: Prop
             {label}
         </Button>
     )
+}
+
+const AppHeader = ({ current, view, onNavigate, onProfile }: Props) => {
     return (
         <Group h="100%" px={{ base: 17, sm: 32 }} justify="space-between" wrap="nowrap" gap={25}>
             <Brand size={25} />
             <Group component="nav" aria-label="Main navigation" gap="md" visibleFrom="xs">
-                {navItem('discover', 'Discover', Compass)}
-                {navItem('groups', 'My groups', Users)}
+                <NavigationButton
+                    target="discover"
+                    label="Discover"
+                    Icon={Compass}
+                    view={view}
+                    onNavigate={onNavigate}
+                />
+                <NavigationButton
+                    target="groups"
+                    label="My groups"
+                    Icon={Users}
+                    view={view}
+                    onNavigate={onNavigate}
+                />
             </Group>
             <Group gap={26} wrap="nowrap">
                 <Text fz={9} c="dimmed" visibleFrom="lg">
@@ -53,3 +78,5 @@ export default function AppHeader({ current, view, onNavigate, onProfile }: Prop
         </Group>
     )
 }
+
+export default AppHeader

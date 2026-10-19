@@ -2,7 +2,7 @@ import { Group, NativeSelect, SimpleGrid, Stack, TextInput, Textarea } from '@ma
 import { Clock } from 'lucide-react'
 import { weekdays, type TimeDraft } from '../../utils/groups'
 
-export default function TimeFields({
+const TimeFields = ({
     value,
     onChange,
     notes = true,
@@ -10,7 +10,7 @@ export default function TimeFields({
     value: TimeDraft
     onChange: (value: TimeDraft) => void
     notes?: boolean
-}) {
+}) => {
     return (
         <Stack gap={12}>
             <SimpleGrid cols={{ base: 1, xs: 2 }} spacing={12}>
@@ -59,3 +59,5 @@ export default function TimeFields({
         </Stack>
     )
 }
+
+export default TimeFields

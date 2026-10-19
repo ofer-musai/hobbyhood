@@ -71,5 +71,6 @@ API tests use an isolated server and disposable SQLite database. Schema checks t
 - [Architecture](docs/ARCHITECTURE.md)
 - [API reference](docs/API.md)
 - [Client development](client/README.md)
+- [Required client code style](docs/CODE_STYLE.md)
 
 Production requires same-origin HTTPS hosting, a fresh production database, persistent data-protection keys, and an appropriate map provider. Chat uses polling, not WebSockets. Email verification, password recovery, push notifications, global moderation, and calendar synchronization are not implemented.

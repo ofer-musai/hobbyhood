@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 import {
     ActionIcon,
     Alert,
@@ -21,7 +21,7 @@ import {
     Title,
 } from '@mantine/core'
 import { ArrowDownUp, ChevronDown, Compass, MapPin, Plus, Search, Users } from 'lucide-react'
-import type { Profile } from '../api/communityApi'
+import type { HobbyGroup, Profile } from '../api/communityApi'
 import { line } from '../app/theme'
 import useGroups from '../hooks/useGroups'
 import GroupCard from '../components/groups/GroupCard'
@@ -40,7 +40,172 @@ interface Props {
     onProfile: () => void
 }
 
-export default function GroupsPage({
+interface GroupListProps {
+    data: ReturnType<typeof useGroups>
+    mine: boolean
+    visible: HobbyGroup[]
+    activeGroupId: number | null
+    onHoveredGroupChange: (id: number | null) => void
+    onFocusedGroupChange: (id: number | null) => void
+    onCreate: () => void
+}
+
+const GroupListLayout = ({
+    mine,
+    loading,
+    children,
+}: {
+    mine: boolean
+    loading: boolean
+    children: ReactNode
+}) => {
+    if (mine) {
+        return (
+            <SimpleGrid cols={{ base: 1, sm: 2, lg: 3, xl: 4 }} spacing={24} aria-busy={loading}>
+                {children}
+            </SimpleGrid>
+        )
+    }
+
+    return (
+        <Stack gap={8} aria-busy={loading}>
+            {children}
+        </Stack>
+    )
+}
+
+const GroupList = ({
+    data,
+    mine,
+    visible,
+    activeGroupId,
+    onHoveredGroupChange,
+    onFocusedGroupChange,
+    onCreate,
+}: GroupListProps) => {
+    if (data.error) {
+        return (
+            <Stack align="center" py={55}>
+                <Alert color="red">{data.error}</Alert>
+                <Button variant="default" onClick={data.reload}>
+                    Try again
+                </Button>
+            </Stack>
+        )
+    }
+
+    if (!visible.length && !data.loading) {
+        return (
+            <Stack align="center" ta="center" gap={16} py={55} c="dimmed">
+                <Users size={35} />
+                <Title order={2} fz={17} c="var(--mantine-color-text)">
+                    {mine ? 'Your next circle starts here.' : 'No groups here yet.'}
+                </Title>
+                <Button leftSection={<Plus size={16} />} onClick={onCreate}>
+                    Create a group
+                </Button>
+            </Stack>
+        )
+    }
+
+    return (
+        <GroupListLayout mine={mine} loading={data.loading}>
+            {visible.map((group) => (
+                <GroupCard
+                    key={group.id}
+                    group={group}
+                    compact={!mine}
+                    active={!mine && activeGroupId === group.id}
+                    onHoverChange={
+                        mine
+                            ? undefined
+                            : (hovered) => onHoveredGroupChange(hovered ? group.id : null)
+                    }
+                    onFocusChange={
+                        mine
+                            ? undefined
+                            : (focused) => onFocusedGroupChange(focused ? group.id : null)
+                    }
+                />
+            ))}
+        </GroupListLayout>
+    )
+}
+
+const GroupResults = ({ current, ...props }: GroupListProps & { current: Profile }) => {
+    if (props.mine) return <GroupList {...props} />
+
+    return (
+        <Flex
+            direction={{ base: 'column-reverse', md: 'row' }}
+            gap={24}
+            align={{ base: 'stretch', md: 'flex-start' }}
+        >
+            <Box w={{ base: '100%', md: 420 }} miw={0} style={{ flexShrink: 0 }}>
+                <GroupList {...props} />
+            </Box>
+            <Box
+                component="section"
+                aria-label="Nearby groups map"
+                flex={1}
+                miw={0}
+                h={{ base: 280, sm: 320, md: 'clamp(360px, calc(100dvh - 300px), 760px)' }}
+                pos={{ base: 'static', md: 'sticky' }}
+                top={100}
+            >
+                <Suspense
+                    fallback={
+                        <Center h="100%" bg="#e3ebe3" style={{ borderRadius: 6 }}>
+                            <Loader size="sm" />
+                        </Center>
+                    }
+                >
+                    <GroupDiscoveryMap
+                        groups={props.data.error ? [] : props.visible}
+                        current={current}
+                        activeGroupId={props.activeGroupId}
+                    />
+                </Suspense>
+            </Box>
+        </Flex>
+    )
+}
+
+const MembershipFilters = ({
+    mine,
+    filter,
+    onChange,
+    count,
+}: {
+    mine: boolean
+    filter: string
+    onChange: (value: string) => void
+    count: number
+}) => {
+    if (mine) {
+        return (
+            <SegmentedControl
+                aria-label="Membership filters"
+                value={filter}
+                onChange={onChange}
+                data={[
+                    { value: 'all', label: 'All groups' },
+                    { value: 'owner', label: 'Owned' },
+                    { value: 'member', label: 'Joined' },
+                    { value: 'pending', label: 'Pending' },
+                ]}
+            />
+        )
+    }
+
+    return (
+        <IconText icon={Compass} size={15}>
+            {count} groups nearby
+        </IconText>
+    )
+}
+
+const GroupsPage = ({
     current,
     hobbies,
     mine = false,
@@ -48,7 +213,7 @@ export default function GroupsPage({
     onSessionChange,
     onCreate,
     onProfile,
-}: Props) {
+}: Props) => {
     const data = useGroups(current, mine, revision, onSessionChange)
     const [filter, setFilter] = useState('all')
     const [hoveredGroupId, setHoveredGroupId] = useState<number | null>(null)
@@ -61,48 +226,6 @@ export default function GroupsPage({
                   `${group.name} ${group.hobby}`.toLowerCase().includes(data.search.toLowerCase()),
           )
         : data.groups
-    const cards = visible.map((group) => (
-        <GroupCard
-            key={group.id}
-            group={group}
-            compact={!mine}
-            active={!mine && activeGroupId === group.id}
-            onHoverChange={
-                mine ? undefined : (hovered) => setHoveredGroupId(hovered ? group.id : null)
-            }
-            onFocusChange={
-                mine ? undefined : (focused) => setFocusedGroupId(focused ? group.id : null)
-            }
-        />
-    ))
-    const list = data.error ? (
-        <Stack align="center" py={55}>
-            <Alert color="red">{data.error}</Alert>
-            <Button variant="default" onClick={data.reload}>
-                Try again
-            </Button>
-        </Stack>
-    ) : !visible.length && !data.loading ? (
-        <Stack align="center" ta="center" gap={16} py={55} c="dimmed">
-            <Users size={35} />
-            <Title order={2} fz={17} c="var(--mantine-color-text)">
-                {mine ? 'Your next circle starts here.' : 'No groups here yet.'}
-            </Title>
-            <Button leftSection={<Plus size={16} />} onClick={onCreate}>
-                Create a group
-            </Button>
-        </Stack>
-    ) : mine ? (
-        <SimpleGrid cols={{ base: 1, sm: 2, lg: 3, xl: 4 }} spacing={24} aria-busy={data.loading}>
-            {cards}
-        </SimpleGrid>
-    ) : (
-        <Stack gap={8} aria-busy={data.loading}>
-            {cards}
-        </Stack>
-    )
-    const mapHeight = { base: 280, sm: 320, md: 'clamp(360px, calc(100dvh - 300px), 760px)' }
-
     return (
         <Box
             maw={mine ? 1440 : undefined}
@@ -280,23 +403,12 @@ export default function GroupsPage({
                 )}
             </Group>
             <Group justify="space-between" gap={14} mih={mine ? 64 : 44} py={8} fz="sm" c="dimmed">
-                {mine ? (
-                    <SegmentedControl
-                        aria-label="Membership filters"
-                        value={filter}
-                        onChange={setFilter}
-                        data={[
-                            { value: 'all', label: 'All groups' },
-                            { value: 'owner', label: 'Owned' },
-                            { value: 'member', label: 'Joined' },
-                            { value: 'pending', label: 'Pending' },
-                        ]}
-                    />
-                ) : (
-                    <IconText icon={Compass} size={15}>
-                        {visible.length} groups nearby
-                    </IconText>
-                )}
+                <MembershipFilters
+                    mine={mine}
+                    filter={filter}
+                    onChange={setFilter}
+                    count={visible.length}
+                />
                 <Group gap={8}>
                     {data.loading && <Loader size={16} />}
                     {!mine && (
@@ -315,42 +427,18 @@ export default function GroupsPage({
                     )}
                 </Group>
             </Group>
-            {mine ? (
-                list
-            ) : (
-                <Flex
-                    direction={{ base: 'column-reverse', md: 'row' }}
-                    gap={24}
-                    align={{ base: 'stretch', md: 'flex-start' }}
-                >
-                    <Box w={{ base: '100%', md: 420 }} miw={0} style={{ flexShrink: 0 }}>
-                        {list}
-                    </Box>
-                    <Box
-                        component="section"
-                        aria-label="Nearby groups map"
-                        flex={1}
-                        miw={0}
-                        h={mapHeight}
-                        pos={{ base: 'static', md: 'sticky' }}
-                        top={100}
-                    >
-                        <Suspense
-                            fallback={
-                                <Center h="100%" bg="#e3ebe3" style={{ borderRadius: 6 }}>
-                                    <Loader size="sm" />
-                                </Center>
-                            }
-                        >
-                            <GroupDiscoveryMap
-                                groups={data.error ? [] : visible}
-                                current={current}
-                                activeGroupId={activeGroupId}
-                            />
-                        </Suspense>
-                    </Box>
-                </Flex>
-            )}
+            <GroupResults
+                current={current}
+                data={data}
+                mine={mine}
+                visible={visible}
+                activeGroupId={activeGroupId}
+                onHoveredGroupChange={setHoveredGroupId}
+                onFocusedGroupChange={setFocusedGroupId}
+                onCreate={onCreate}
+            />
         </Box>
     )
 }
+
+export default GroupsPage

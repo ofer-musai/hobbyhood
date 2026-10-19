@@ -2,7 +2,7 @@ import { Button, Group, Text } from '@mantine/core'
 import { Trash2 } from 'lucide-react'
 import Dialog from './Dialog'
 
-export default function ConfirmDialog({
+const ConfirmDialog = ({
     title,
     message,
     busy,
@@ -14,7 +14,7 @@ export default function ConfirmDialog({
     busy: boolean
     onClose: () => void
     onConfirm: () => void
-}) {
+}) => {
     return (
         <Dialog title={title} onClose={onClose} busy={busy}>
             <Text fz="sm" c="dimmed">
@@ -36,3 +36,5 @@ export default function ConfirmDialog({
         </Dialog>
     )
 }
+
+export default ConfirmDialog

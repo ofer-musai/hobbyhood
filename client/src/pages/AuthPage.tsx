@@ -22,7 +22,7 @@ import Brand from '../components/shared/Brand'
 import Eyebrow from '../components/shared/Eyebrow'
 import IconText from '../components/shared/IconText'
 
-export default function AuthPage({ onLogin }: { onLogin: (profile: Profile) => void }) {
+const AuthPage = ({ onLogin }: { onLogin: (profile: Profile) => void }) => {
     const [register, setRegister] = useState(false)
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
@@ -227,3 +227,5 @@ export default function AuthPage({ onLogin }: { onLogin: (profile: Profile) => v
         </SimpleGrid>
     )
 }
+
+export default AuthPage

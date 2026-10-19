@@ -10,15 +10,18 @@ interface Props {
     onLogout: () => void
 }
 
-export default function SideNavigation({
-    view,
-    horizontal = false,
-    onNavigate,
-    onProfile,
-    onHelp,
-    onLogout,
-}: Props) {
-    const item = (label: string, Icon: LucideIcon, onClick: () => void, active = false) => (
+const NavigationIcon = ({
+    label,
+    Icon,
+    onClick,
+    active = false,
+}: {
+    label: string
+    Icon: LucideIcon
+    onClick: () => void
+    active?: boolean
+}) => {
+    return (
         <ActionIcon
             size={44}
             variant={active ? 'light' : 'subtle'}
@@ -31,6 +34,16 @@ export default function SideNavigation({
             <Icon size={22} />
         </ActionIcon>
     )
+}
+
+const SideNavigation = ({
+    view,
+    horizontal = false,
+    onNavigate,
+    onProfile,
+    onHelp,
+    onLogout,
+}: Props) => {
     const direction = horizontal ? 'row' : 'column'
     return (
         <Flex
@@ -42,19 +55,26 @@ export default function SideNavigation({
             h="100%"
         >
             <Flex direction={direction} gap={horizontal ? 10 : 16}>
-                {item(
-                    'Discover groups',
-                    Compass,
-                    () => onNavigate('discover'),
-                    view === 'discover',
-                )}
-                {item('My groups', Users, () => onNavigate('groups'), view === 'groups')}
-                {item('My profile', UserRound, onProfile)}
+                <NavigationIcon
+                    label="Discover groups"
+                    Icon={Compass}
+                    onClick={() => onNavigate('discover')}
+                    active={view === 'discover'}
+                />
+                <NavigationIcon
+                    label="My groups"
+                    Icon={Users}
+                    onClick={() => onNavigate('groups')}
+                    active={view === 'groups'}
+                />
+                <NavigationIcon label="My profile" Icon={UserRound} onClick={onProfile} />
             </Flex>
             <Flex direction={direction} gap={10}>
-                {item('About hobbyhood', CircleHelp, onHelp)}
-                {item('Log out', LogOut, onLogout)}
+                <NavigationIcon label="About hobbyhood" Icon={CircleHelp} onClick={onHelp} />
+                <NavigationIcon label="Log out" Icon={LogOut} onClick={onLogout} />
             </Flex>
         </Flex>
     )
 }
+
+export default SideNavigation

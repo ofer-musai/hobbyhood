@@ -4,7 +4,7 @@ import AuthPage from '../pages/AuthPage'
 import Brand from '../components/shared/Brand'
 import CommunityWorkspace from './CommunityWorkspace'
 
-export default function App() {
+const App = () => {
     const session = useSession()
     if (session.initializing)
         return (
@@ -43,3 +43,5 @@ export default function App() {
         />
     )
 }
+
+export default App

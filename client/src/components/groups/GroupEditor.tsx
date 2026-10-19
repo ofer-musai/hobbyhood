@@ -28,7 +28,7 @@ interface Props {
     onSaved: (id: number) => void
 }
 
-export default function GroupEditor({ current, hobbies, existing, onClose, onSaved }: Props) {
+const GroupEditor = ({ current, hobbies, existing, onClose, onSaved }: Props) => {
     const [draft, setDraft] = useState({
         name: existing?.name ?? '',
         description: existing?.description ?? '',
@@ -252,3 +252,5 @@ export default function GroupEditor({ current, hobbies, existing, onClose, onSav
         </Dialog>
     )
 }
+
+export default GroupEditor

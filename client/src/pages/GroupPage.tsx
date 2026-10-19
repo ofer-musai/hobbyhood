@@ -32,7 +32,7 @@ import {
     X,
 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { communityApi, type Profile } from '../api/communityApi'
+import { communityApi, type GroupMeetup, type HobbyGroup, type Profile } from '../api/communityApi'
 import { line } from '../app/theme'
 import useGroupDetail from '../hooks/useGroupDetail'
 import { meetingDate } from '../utils/groups'
@@ -47,7 +47,7 @@ import IconText from '../components/shared/IconText'
 
 const GroupVenueMap = lazy(() => import('../components/groups/GroupVenueMap'))
 
-export default function GroupPage({
+const GroupPage = ({
     current,
     hobbies,
     onSessionChange,
@@ -55,7 +55,7 @@ export default function GroupPage({
     current: Profile
     hobbies: string[]
     onSessionChange: (profile: Profile | null) => void
-}) {
+}) => {
     const { id } = useParams()
     return (
         <GroupDetailPage
@@ -68,7 +68,264 @@ export default function GroupPage({
     )
 }
 
-function GroupDetailPage({
+type PanelSection = 'chat' | 'members' | 'location'
+
+const PanelRailButton = ({
+    label,
+    title,
+    Icon,
+    onClick,
+    expanded,
+    panelId,
+}: {
+    label: string
+    title: string
+    Icon: typeof MapPin
+    onClick: () => void
+    expanded?: boolean
+    panelId: string
+}) => {
+    return (
+        <ActionIcon
+            variant="subtle"
+            color="gray"
+            size={44}
+            aria-label={label}
+            title={title}
+            aria-controls={panelId}
+            aria-expanded={expanded}
+            onClick={onClick}
+        >
+            <Icon size={20} />
+        </ActionIcon>
+    )
+}
+
+const PanelSectionTitle = ({
+    section,
+    Icon,
+    label,
+    collapsed,
+    stacked,
+}: {
+    section: PanelSection
+    Icon: typeof MapPin
+    label: string
+    collapsed: boolean
+    stacked: boolean
+}) => {
+    return (
+        <Title
+            order={2}
+            fz={16}
+            mih={44}
+            pr={collapsed || stacked ? 0 : 52}
+            data-panel-section={section}
+            tabIndex={-1}
+            display="flex"
+            style={{ alignItems: 'center', gap: 8 }}
+        >
+            <Icon size={18} />
+            {label}
+        </Title>
+    )
+}
+
+const GroupJoinStatus = ({
+    group,
+    busy,
+    onJoin,
+}: {
+    group: HobbyGroup
+    busy: boolean
+    onJoin: () => void
+}) => {
+    if (group.membershipStatus === 'none') {
+        return (
+            <Button disabled={busy} leftSection={<Users size={17} />} onClick={onJoin}>
+                Request to join
+            </Button>
+        )
+    }
+
+    return (
+        <Badge
+            size="lg"
+            radius="sm"
+            tt="none"
+            fw={500}
+            variant="light"
+            color={group.membershipStatus === 'pending' ? 'yellow' : 'forest'}
+            leftSection={<Check size={14} />}
+        >
+            {group.membershipStatus === 'owner'
+                ? 'Group owner'
+                : group.membershipStatus === 'member'
+                  ? 'Member'
+                  : 'Awaiting owner approval'}
+        </Badge>
+    )
+}
+
+const CandidateMeetingTimes = ({ group }: { group: HobbyGroup }) => {
+    if (!group.timeOptions.length)
+        return (
+            <Text fz="sm" c="dimmed">
+                No upcoming times.
+            </Text>
+        )
+
+    return (
+        <>
+            {group.timeOptions.map((time) => (
+                <Group
+                    key={time.id}
+                    gap={9}
+                    fz="xs"
+                    py={16}
+                    style={{ borderBottom: `1px solid ${line}` }}
+                >
+                    <CalendarDays size={17} />
+                    <span>
+                        {meetingDate(time.startsAtUtc)} &middot; {time.durationMinutes} min
+                    </span>
+                    <Badge
+                        size="sm"
+                        radius="sm"
+                        tt="none"
+                        variant="light"
+                        color={time.status === 'confirmed' ? 'forest' : 'yellow'}
+                    >
+                        {time.status === 'confirmed' ? 'Confirmed' : 'Suggested'}
+                    </Badge>
+                </Group>
+            ))}
+        </>
+    )
+}
+
+const GroupMeetingContent = ({
+    group,
+    member,
+    meetings,
+    current,
+    onChanged,
+}: {
+    group: HobbyGroup
+    member: boolean
+    meetings: GroupMeetup[]
+    current: Profile
+    onChanged: () => void
+}) => {
+    if (member)
+        return (
+            <GroupMeetups
+                group={group}
+                meetings={meetings}
+                current={current}
+                onChanged={onChanged}
+            />
+        )
+
+    return (
+        <Box component="section" py={22}>
+            <IconText icon={LockKeyhole} size={18} gap={9} fz="xs" c="dimmed" pb={25}>
+                {group.membershipStatus === 'pending'
+                    ? 'Your request is with the owner.'
+                    : 'Join this group to take part.'}
+            </IconText>
+            <Title order={2} fz={15} mb={10}>
+                Candidate meeting times
+            </Title>
+            <CandidateMeetingTimes group={group} />
+        </Box>
+    )
+}
+
+const GroupPanelControls = ({
+    stacked,
+    collapsed,
+    member,
+    panelId,
+    onExpand,
+    onCollapse,
+}: {
+    stacked: boolean
+    collapsed: boolean
+    member: boolean
+    panelId: string
+    onExpand: (section?: PanelSection) => void
+    onCollapse: () => void
+}) => {
+    if (stacked) return null
+
+    if (collapsed) {
+        return (
+            <Stack
+                data-panel-rail
+                gap={8}
+                align="center"
+                component="nav"
+                aria-label="Group panel sections"
+            >
+                <PanelRailButton
+                    label="Expand group panel"
+                    title="Expand group panel"
+                    Icon={PanelRightOpen}
+                    onClick={() => onExpand()}
+                    expanded={false}
+                    panelId={panelId}
+                />
+                {member && (
+                    <>
+                        <PanelRailButton
+                            label="Open group chat"
+                            title="Group chat"
+                            Icon={MessageCircle}
+                            onClick={() => onExpand('chat')}
+                            panelId={panelId}
+                        />
+                        <PanelRailButton
+                            label="Open members"
+                            title="Members"
+                            Icon={Users}
+                            onClick={() => onExpand('members')}
+                            panelId={panelId}
+                        />
+                    </>
+                )}
+                <PanelRailButton
+                    label="Open meeting location"
+                    title="Meeting location"
+                    Icon={MapPin}
+                    onClick={() => onExpand('location')}
+                    panelId={panelId}
+                />
+            </Stack>
+        )
+    }
+
+    return (
+        <ActionIcon
+            data-panel-toggle
+            variant="subtle"
+            color="gray"
+            size={44}
+            pos="absolute"
+            top={0}
+            right={0}
+            aria-label="Collapse group panel"
+            title="Collapse group panel"
+            aria-expanded
+            aria-controls={panelId}
+            onClick={onCollapse}
+        >
+            <PanelRightClose size={20} />
+        </ActionIcon>
+    )
+}
+
+const GroupDetailPage = ({
     id,
     current,
     hobbies,
@@ -78,7 +335,7 @@ function GroupDetailPage({
     current: Profile
     hobbies: string[]
     onSessionChange: (profile: Profile | null) => void
-}) {
+}) => {
     const navigate = useNavigate()
     const data = useGroupDetail(id, onSessionChange)
     const stacked = useMediaQuery('(max-width: 48em)') ?? false
@@ -86,8 +343,8 @@ function GroupDetailPage({
     const [panelCollapsed, setPanelCollapsed] = useState(false)
     const collapsed = panelCollapsed && !stacked
     const panelRef = useRef<HTMLElement>(null)
-    const panelTarget = useRef<'chat' | 'members' | 'location' | undefined>(undefined)
-    const expandPanel = (section?: 'chat' | 'members' | 'location') => {
+    const panelTarget = useRef<PanelSection | undefined>(undefined)
+    const expandPanel = (section?: PanelSection) => {
         panelTarget.current = section
         setPanelCollapsed(false)
     }
@@ -152,42 +409,6 @@ function GroupDetailPage({
     const owner = group.membershipStatus === 'owner'
     const member = owner || group.membershipStatus === 'member'
     const panelId = `group-panel-${id}`
-    const railButton = (
-        label: string,
-        title: string,
-        Icon: typeof MapPin,
-        onClick: () => void,
-        expanded?: boolean,
-    ) => (
-        <ActionIcon
-            variant="subtle"
-            color="gray"
-            size={44}
-            aria-label={label}
-            title={title}
-            aria-controls={panelId}
-            aria-expanded={expanded}
-            onClick={onClick}
-        >
-            <Icon size={20} />
-        </ActionIcon>
-    )
-    const sectionTitle = (section: string, Icon: typeof MapPin, label: string) => (
-        <Title
-            order={2}
-            fz={16}
-            mih={44}
-            pr={collapsed || stacked ? 0 : 52}
-            data-panel-section={section}
-            tabIndex={-1}
-            display="flex"
-            style={{ alignItems: 'center', gap: 8 }}
-        >
-            <Icon size={18} />
-            {label}
-        </Title>
-    )
-
     return (
         <Box maw={1440} mx="auto" px={{ base: 18, sm: 28, lg: 40 }} pt={24} pb={56}>
             <Flex direction={stacked ? 'column' : 'row'} gap={collapsed ? 12 : stacked ? 24 : 40}>
@@ -310,35 +531,11 @@ function GroupDetailPage({
                                             : 'Leave group'}
                                     </Button>
                                 )}
-                                {group.membershipStatus === 'none' ? (
-                                    <Button
-                                        disabled={busy}
-                                        leftSection={<Users size={17} />}
-                                        onClick={() => void act(`groups/${id}/join`)}
-                                    >
-                                        Request to join
-                                    </Button>
-                                ) : (
-                                    <Badge
-                                        size="lg"
-                                        radius="sm"
-                                        tt="none"
-                                        fw={500}
-                                        variant="light"
-                                        color={
-                                            group.membershipStatus === 'pending'
-                                                ? 'yellow'
-                                                : 'forest'
-                                        }
-                                        leftSection={<Check size={14} />}
-                                    >
-                                        {owner
-                                            ? 'Group owner'
-                                            : member
-                                              ? 'Member'
-                                              : 'Awaiting owner approval'}
-                                    </Badge>
-                                )}
+                                <GroupJoinStatus
+                                    group={group}
+                                    busy={busy}
+                                    onJoin={() => void act(`groups/${id}/join`)}
+                                />
                             </Stack>
                         </Flex>
                     </Group>
@@ -356,66 +553,13 @@ function GroupDetailPage({
                     >
                         {group.description}
                     </Text>
-                    {!member ? (
-                        <Box component="section" py={22}>
-                            <IconText
-                                icon={LockKeyhole}
-                                size={18}
-                                gap={9}
-                                fz="xs"
-                                c="dimmed"
-                                pb={25}
-                            >
-                                {group.membershipStatus === 'pending'
-                                    ? 'Your request is with the owner.'
-                                    : 'Join this group to take part.'}
-                            </IconText>
-                            <Title order={2} fz={15} mb={10}>
-                                Candidate meeting times
-                            </Title>
-                            {group.timeOptions.length ? (
-                                group.timeOptions.map((time) => (
-                                    <Group
-                                        key={time.id}
-                                        gap={9}
-                                        fz="xs"
-                                        py={16}
-                                        style={{ borderBottom: `1px solid ${line}` }}
-                                    >
-                                        <CalendarDays size={17} />
-                                        <span>
-                                            {meetingDate(time.startsAtUtc)} &middot;{' '}
-                                            {time.durationMinutes} min
-                                        </span>
-                                        <Badge
-                                            size="sm"
-                                            radius="sm"
-                                            tt="none"
-                                            variant="light"
-                                            color={
-                                                time.status === 'confirmed' ? 'forest' : 'yellow'
-                                            }
-                                        >
-                                            {time.status === 'confirmed'
-                                                ? 'Confirmed'
-                                                : 'Suggested'}
-                                        </Badge>
-                                    </Group>
-                                ))
-                            ) : (
-                                <Text fz="sm" c="dimmed">
-                                    No upcoming times.
-                                </Text>
-                            )}
-                        </Box>
-                    ) : (
-                        <GroupMeetups
-                            group={group}
-                            meetings={data.meetups}
-                            current={current}
-                            onChanged={data.reload}
-                        />
-                    )}
+                    <GroupMeetingContent
+                        group={group}
+                        member={member}
+                        meetings={data.meetups}
+                        current={current}
+                        onChanged={data.reload}
+                    />
                 </Box>
                 <Box
                     component="aside"
@@ -431,65 +575,25 @@ function GroupDetailPage({
                             : { borderLeft: `1px solid ${line}`, paddingLeft: collapsed ? 7 : 28 }),
                     }}
                 >
-                    {!stacked &&
-                        (collapsed ? (
-                            <Stack
-                                data-panel-rail
-                                gap={8}
-                                align="center"
-                                component="nav"
-                                aria-label="Group panel sections"
-                            >
-                                {railButton(
-                                    'Expand group panel',
-                                    'Expand group panel',
-                                    PanelRightOpen,
-                                    () => expandPanel(),
-                                    false,
-                                )}
-                                {member && (
-                                    <>
-                                        {railButton(
-                                            'Open group chat',
-                                            'Group chat',
-                                            MessageCircle,
-                                            () => expandPanel('chat'),
-                                        )}
-                                        {railButton('Open members', 'Members', Users, () =>
-                                            expandPanel('members'),
-                                        )}
-                                    </>
-                                )}
-                                {railButton(
-                                    'Open meeting location',
-                                    'Meeting location',
-                                    MapPin,
-                                    () => expandPanel('location'),
-                                )}
-                            </Stack>
-                        ) : (
-                            <ActionIcon
-                                data-panel-toggle
-                                variant="subtle"
-                                color="gray"
-                                size={44}
-                                pos="absolute"
-                                top={0}
-                                right={0}
-                                aria-label="Collapse group panel"
-                                title="Collapse group panel"
-                                aria-expanded
-                                aria-controls={panelId}
-                                onClick={() => setPanelCollapsed(true)}
-                            >
-                                <PanelRightClose size={20} />
-                            </ActionIcon>
-                        ))}
+                    <GroupPanelControls
+                        stacked={stacked}
+                        collapsed={collapsed}
+                        member={member}
+                        panelId={panelId}
+                        onExpand={expandPanel}
+                        onCollapse={() => setPanelCollapsed(true)}
+                    />
                     <Box id={panelId} display={collapsed ? 'none' : undefined}>
                         {member && (
                             <>
                                 <Box component="section" aria-label="Group chat panel">
-                                    {sectionTitle('chat', MessageCircle, 'Group chat')}
+                                    <PanelSectionTitle
+                                        section="chat"
+                                        Icon={MessageCircle}
+                                        label="Group chat"
+                                        collapsed={collapsed}
+                                        stacked={stacked}
+                                    />
                                     <GroupChat key={id} group={group} current={current} />
                                 </Box>
                                 <Divider mt={24} mb={20} />
@@ -516,7 +620,13 @@ function GroupDetailPage({
                             </>
                         )}
                         <Box component="section" miw={0}>
-                            {sectionTitle('location', MapPin, 'Meeting location')}
+                            <PanelSectionTitle
+                                section="location"
+                                Icon={MapPin}
+                                label="Meeting location"
+                                collapsed={collapsed}
+                                stacked={stacked}
+                            />
                             <IconText
                                 icon={MapPin}
                                 size={16}
@@ -588,3 +698,5 @@ function GroupDetailPage({
         </Box>
     )
 }
+
+export default GroupPage

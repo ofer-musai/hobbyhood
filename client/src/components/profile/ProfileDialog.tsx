@@ -14,7 +14,7 @@ interface Props {
     onLogout: () => void
 }
 
-export default function ProfileDialog({ current, hobbies, onClose, onSaved, onLogout }: Props) {
+const ProfileDialog = ({ current, hobbies, onClose, onSaved, onLogout }: Props) => {
     const [draft, setDraft] = useState<ProfileInput>({ ...current, hobbies: [...current.hobbies] })
     const [error, setError] = useState('')
     const [saving, setSaving] = useState(false)
@@ -82,3 +82,5 @@ export default function ProfileDialog({ current, hobbies, onClose, onSaved, onLo
         </Dialog>
     )
 }
+
+export default ProfileDialog

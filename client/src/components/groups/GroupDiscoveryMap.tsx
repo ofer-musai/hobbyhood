@@ -14,7 +14,7 @@ import 'leaflet/dist/leaflet.css'
 
 const markerShadow = '0 2px 8px #263c3340'
 
-function SavedLocationMarker({ current }: { current: Profile }) {
+const SavedLocationMarker = ({ current }: { current: Profile }) => {
     const [marker] = useState(() => {
         const element = document.createElement('span')
         return {
@@ -51,7 +51,7 @@ function SavedLocationMarker({ current }: { current: Profile }) {
     )
 }
 
-function GroupMapMarker({ group, active }: { group: HobbyGroup; active: boolean }) {
+const GroupMapMarker = ({ group, active }: { group: HobbyGroup; active: boolean }) => {
     const [content] = useState(() => {
         const element = document.createElement('span')
         return {
@@ -93,7 +93,7 @@ function GroupMapMarker({ group, active }: { group: HobbyGroup; active: boolean 
     )
 }
 
-function GroupMapPreview({ group }: { group: HobbyGroup }) {
+const GroupMapPreview = ({ group }: { group: HobbyGroup }) => {
     const popup = useRef<LeafletPopup>(null)
     const map = useMap()
     useEffect(() => {
@@ -164,7 +164,7 @@ function GroupMapPreview({ group }: { group: HobbyGroup }) {
     )
 }
 
-function MapBounds({ groups, current }: { groups: HobbyGroup[]; current: Profile }) {
+const MapBounds = ({ groups, current }: { groups: HobbyGroup[]; current: Profile }) => {
     const map = useMap()
     const bounds = JSON.stringify([
         [current.latitude, current.longitude],
@@ -189,7 +189,7 @@ function MapBounds({ groups, current }: { groups: HobbyGroup[]; current: Profile
     return null
 }
 
-export default function GroupDiscoveryMap({
+const GroupDiscoveryMap = ({
     groups,
     current,
     activeGroupId,
@@ -197,7 +197,7 @@ export default function GroupDiscoveryMap({
     groups: HobbyGroup[]
     current: Profile
     activeGroupId: number | null
-}) {
+}) => {
     const activeGroup = groups.find((group) => group.id === activeGroupId)
     return (
         <MapContainer
@@ -225,3 +225,5 @@ export default function GroupDiscoveryMap({
         </MapContainer>
     )
 }
+
+export default GroupDiscoveryMap

@@ -14,7 +14,7 @@ import {
     Waves,
 } from 'lucide-react'
 
-export default function HobbyIcon({ hobby, size = 15 }: { hobby: string; size?: number }) {
+const HobbyIcon = ({ hobby, size = 15 }: { hobby: string; size?: number }) => {
     if (hobby === 'Hiking') return <Mountain size={size} />
     if (hobby === 'Photography') return <Camera size={size} />
     if (hobby === 'Coffee') return <Coffee size={size} />
@@ -29,3 +29,5 @@ export default function HobbyIcon({ hobby, size = 15 }: { hobby: string; size?: 
     if (hobby === 'Reading') return <BookOpen size={size} />
     return <Heart size={size} />
 }
+
+export default HobbyIcon
