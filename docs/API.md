@@ -15,28 +15,28 @@ Use a same-origin client/proxy and include cookies. Development Swagger is at `h
 
 ## Accounts
 
-| Method | Route | Access | Success |
-| --- | --- | --- | --- |
-| GET | `/hobbies` | Public | 200, string array |
-| POST | `/register` | Public | 200, own profile + cookie |
-| POST | `/login` | Public | 200, own profile + cookie |
-| POST | `/demo` | Development only | 200, Alex profile + cookie |
-| GET | `/me` | Signed in | 200, own profile |
-| PUT | `/me` | Signed in | 200, updated own profile |
-| POST | `/logout` | Signed in | 204 |
+| Method | Route       | Access           | Success                    |
+| ------ | ----------- | ---------------- | -------------------------- |
+| GET    | `/hobbies`  | Public           | 200, string array          |
+| POST   | `/register` | Public           | 200, own profile + cookie  |
+| POST   | `/login`    | Public           | 200, own profile + cookie  |
+| POST   | `/demo`     | Development only | 200, Alex profile + cookie |
+| GET    | `/me`       | Signed in        | 200, own profile           |
+| PUT    | `/me`       | Signed in        | 200, updated own profile   |
+| POST   | `/logout`   | Signed in        | 204                        |
 
 Registration body:
 
 ```json
 {
-  "name": "Jordan Park",
-  "email": "jordan@example.test",
-  "password": "LocalTestPassword123!",
-  "bio": "Coffee and weekend trails.",
-  "location": "Florentin, Tel Aviv",
-  "latitude": 32.0567,
-  "longitude": 34.77,
-  "hobbies": ["Hiking", "Coffee"]
+    "name": "Jordan Park",
+    "email": "jordan@example.test",
+    "password": "LocalTestPassword123!",
+    "bio": "Coffee and weekend trails.",
+    "location": "Florentin, Tel Aviv",
+    "latitude": 32.0567,
+    "longitude": 34.77,
+    "hobbies": ["Hiking", "Coffee"]
 }
 ```
 
@@ -50,23 +50,23 @@ The catalog is Hiking, Photography, Coffee, Cycling, Running, Yoga, Cooking, Mus
 
 ## Group Discovery
 
-| Method | Route | Access | Success |
-| --- | --- | --- | --- |
-| GET | `/groups` | Signed in | 200, group array |
-| GET | `/groups/mine` | Signed in | 200, owned/member/pending array |
-| GET | `/groups/{id}` | Signed in | 200, detail |
-| POST | `/groups` | Signed in | 200, `{ "id": 1 }` |
-| PUT | `/groups/{id}` | Owner | 200, group ID |
-| DELETE | `/groups/{id}` | Owner | 204 |
+| Method | Route          | Access    | Success                         |
+| ------ | -------------- | --------- | ------------------------------- |
+| GET    | `/groups`      | Signed in | 200, group array                |
+| GET    | `/groups/mine` | Signed in | 200, owned/member/pending array |
+| GET    | `/groups/{id}` | Signed in | 200, detail                     |
+| POST   | `/groups`      | Signed in | 200, `{ "id": 1 }`              |
+| PUT    | `/groups/{id}` | Owner     | 200, group ID                   |
+| DELETE | `/groups/{id}` | Owner     | 204                             |
 
 `GET /groups?search=coffee&hobby=Coffee&radius=25&sort=recommended`
 
-| Query | Default | Meaning |
-| --- | --- | --- |
-| `search` | Empty | Case-insensitive substring in name, description, hobby, venue. |
-| `hobby` | Empty | Exact hobby filter. |
-| `radius` | 25 | Inclusive 1-100 km. |
-| `sort` | recommended | `distance` for nearest; otherwise interest match then distance. |
+| Query    | Default     | Meaning                                                         |
+| -------- | ----------- | --------------------------------------------------------------- |
+| `search` | Empty       | Case-insensitive substring in name, description, hobby, venue.  |
+| `hobby`  | Empty       | Exact hobby filter.                                             |
+| `radius` | 25          | Inclusive 1-100 km.                                             |
+| `sort`   | recommended | `distance` for nearest; otherwise interest match then distance. |
 
 No shared hobby is required. Distances round to one decimal before filtering. Discovery excludes groups owned by the current user and has no pagination. Mine ignores distance and returns owned/approved/pending groups.
 
@@ -76,20 +76,25 @@ Group shape:
 
 ```json
 {
-  "id": 1,
-  "name": "Saturday coffee club",
-  "description": "A neighborhood coffee table.",
-  "hobby": "Coffee",
-  "location": "Public cafe, Tel Aviv",
-  "latitude": 32.0621,
-  "longitude": 34.7712,
-  "owner": { "id": 1, "name": "Alex Morgan" },
-  "memberCount": 2,
-  "membershipStatus": "member",
-  "distance": 0.8,
-  "timeOptions": [
-    { "id": 1, "startsAtUtc": "2027-01-15T16:00:00Z", "durationMinutes": 60, "status": "proposed" }
-  ]
+    "id": 1,
+    "name": "Saturday coffee club",
+    "description": "A neighborhood coffee table.",
+    "hobby": "Coffee",
+    "location": "Public cafe, Tel Aviv",
+    "latitude": 32.0621,
+    "longitude": 34.7712,
+    "owner": { "id": 1, "name": "Alex Morgan" },
+    "memberCount": 2,
+    "membershipStatus": "member",
+    "distance": 0.8,
+    "timeOptions": [
+        {
+            "id": 1,
+            "startsAtUtc": "2027-01-15T16:00:00Z",
+            "durationMinutes": 60,
+            "status": "proposed"
+        }
+    ]
 }
 ```
 
@@ -103,15 +108,19 @@ The API roster is sorted by name. The client displays the owner first with an Ow
 
 ```json
 {
-  "name": "Saturday coffee club",
-  "description": "A neighborhood coffee table.",
-  "hobby": "Coffee",
-  "location": "Public cafe, Tel Aviv",
-  "latitude": 32.0621,
-  "longitude": 34.7712,
-  "timeOptions": [
-    { "startsAt": "2027-01-15T18:00:00+02:00", "durationMinutes": 60, "notes": "Outside table." }
-  ]
+    "name": "Saturday coffee club",
+    "description": "A neighborhood coffee table.",
+    "hobby": "Coffee",
+    "location": "Public cafe, Tel Aviv",
+    "latitude": 32.0621,
+    "longitude": 34.7712,
+    "timeOptions": [
+        {
+            "startsAt": "2027-01-15T18:00:00+02:00",
+            "durationMinutes": 60,
+            "notes": "Outside table."
+        }
+    ]
 }
 ```
 
@@ -121,11 +130,11 @@ Edit uses the same group fields without `timeOptions`; change times through meet
 
 ## Membership
 
-| Method | Route | Access | Success |
-| --- | --- | --- | --- |
-| POST | `/groups/{id}/join` | Signed in | 200, status |
-| POST | `/groups/{id}/members/{memberId}/respond` | Owner | 200, status |
-| DELETE | `/groups/{id}/members/{memberId}` | Self or owner | 204 |
+| Method | Route                                     | Access        | Success     |
+| ------ | ----------------------------------------- | ------------- | ----------- |
+| POST   | `/groups/{id}/join`                       | Signed in     | 200, status |
+| POST   | `/groups/{id}/members/{memberId}/respond` | Owner         | 200, status |
+| DELETE | `/groups/{id}/members/{memberId}`         | Self or owner | 204         |
 
 Join creates `pending`; repeated requests are idempotent and do not demote members. Respond body is `{ "action": "approve" }` or `{ "action": "decline" }`. Approve returns `member`; decline removes the pending row and returns `declined`.
 
@@ -135,12 +144,12 @@ Self-delete withdraws/leaves; owner can remove another applicant/member. Owner c
 
 All routes in this section require approved membership or ownership.
 
-| Method | Route | Success |
-| --- | --- | --- |
-| GET | `/groups/{id}/meetups` | 200, full meeting array sorted by start |
-| POST | `/groups/{id}/meetups` | 200, meeting ID |
-| POST | `/groups/{id}/meetups/{meetupId}/respond` | 200, status |
-| PUT | `/groups/{id}/meetups/{meetupId}/rsvp` | 200, status |
+| Method | Route                                     | Success                                 |
+| ------ | ----------------------------------------- | --------------------------------------- |
+| GET    | `/groups/{id}/meetups`                    | 200, full meeting array sorted by start |
+| POST   | `/groups/{id}/meetups`                    | 200, meeting ID                         |
+| POST   | `/groups/{id}/meetups/{meetupId}/respond` | 200, status                             |
+| PUT    | `/groups/{id}/meetups/{meetupId}/rsvp`    | 200, status                             |
 
 Proposal body:
 
@@ -156,20 +165,25 @@ RSVP body is `{ "going": true }` or false. Updates are idempotent, member-only, 
 
 ## Group Chat
 
-| Method | Route | Access | Success |
-| --- | --- | --- | --- |
-| GET | `/groups/{id}/messages` | Approved member/owner | 200, message page |
-| POST | `/groups/{id}/messages` | Approved member/owner | 200, message |
-| DELETE | `/groups/{id}/messages/{messageId}` | Author or owner | 204 |
+| Method | Route                               | Access                | Success           |
+| ------ | ----------------------------------- | --------------------- | ----------------- |
+| GET    | `/groups/{id}/messages`             | Approved member/owner | 200, message page |
+| POST   | `/groups/{id}/messages`             | Approved member/owner | 200, message      |
+| DELETE | `/groups/{id}/messages/{messageId}` | Author or owner       | 204               |
 
 Send `{ "text": "Hello coffee club!" }`. Text is required, nonblank, trimmed, max 2,000. Send limit is 60/authenticated user/minute. Members can read existing history after approval; departed members lose access.
 
 ```json
 {
-  "messages": [
-    { "id": 17, "author": { "id": 2, "name": "Sara Green" }, "text": "Hello coffee club!", "createdAtUtc": "2027-01-10T10:30:00Z" }
-  ],
-  "hasMore": false
+    "messages": [
+        {
+            "id": 17,
+            "author": { "id": 2, "name": "Sara Green" },
+            "text": "Hello coffee club!",
+            "createdAtUtc": "2027-01-10T10:30:00Z"
+        }
+    ],
+    "hasMore": false
 }
 ```
 
@@ -177,13 +191,13 @@ Pages contain up to 50 ascending IDs. No cursor returns the latest page; `?befor
 
 ## Errors
 
-| Status | Meaning |
-| --- | --- |
-| 400 | Invalid model/domain input, invalid action/cursors, owner trying to leave. |
-| 401 | Missing/expired session or incorrect credentials. |
-| 403 | Missing mutation header, pending/nonmember access, owner-only action, another author's message deletion. |
-| 404 | Missing group/record or route, demo outside Development. |
-| 409 | Duplicate email/time, stale revision, invalid meeting state, overlapping group confirmation. |
-| 429 | Authentication or chat send limit exceeded. |
+| Status | Meaning                                                                                                  |
+| ------ | -------------------------------------------------------------------------------------------------------- |
+| 400    | Invalid model/domain input, invalid action/cursors, owner trying to leave.                               |
+| 401    | Missing/expired session or incorrect credentials.                                                        |
+| 403    | Missing mutation header, pending/nonmember access, owner-only action, another author's message deletion. |
+| 404    | Missing group/record or route, demo outside Development.                                                 |
+| 409    | Duplicate email/time, stale revision, invalid meeting state, overlapping group confirmation.             |
+| 429    | Authentication or chat send limit exceeded.                                                              |
 
 Domain errors may include `{ "message": "..." }`. ASP.NET model validation returns problem details with `errors`. Some errors have no body; never JSON-parse a 204.

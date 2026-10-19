@@ -8,11 +8,11 @@ Create an account with your name, email, password of 10-128 characters, area, an
 
 Development includes these accounts, all with password `Hobbyhood123!`:
 
-| Name | Email |
-| --- | --- |
+| Name        | Email                 |
+| ----------- | --------------------- |
 | Alex Morgan | `alex@hobbyhood.demo` |
-| Sara Green | `sara@hobbyhood.demo` |
-| Tom Baker | `tom@hobbyhood.demo` |
+| Sara Green  | `sara@hobbyhood.demo` |
+| Tom Baker   | `tom@hobbyhood.demo`  |
 
 Missing sample accounts are added automatically in Development. Existing passwords are preserved. **Explore the demo** signs in as Alex. Other fictional seed profiles have no published usable password. Never use these credentials or the development database in production.
 

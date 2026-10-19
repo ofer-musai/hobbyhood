@@ -7,11 +7,11 @@ import App from './app/App.tsx'
 import { theme } from './app/theme'
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <MantineProvider theme={theme} forceColorScheme="light">
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
-    </MantineProvider>
-  </StrictMode>,
+    <StrictMode>
+        <MantineProvider theme={theme} forceColorScheme="light">
+            <BrowserRouter>
+                <App />
+            </BrowserRouter>
+        </MantineProvider>
+    </StrictMode>,
 )

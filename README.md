@@ -38,11 +38,11 @@ Use `npm.cmd` on Windows when PowerShell blocks npm scripts. Use the URL Vite pr
 
 Development startup adds missing sample accounts without changing existing passwords. All three usable demo accounts use password `Hobbyhood123!`:
 
-| Account | Email |
-| --- | --- |
+| Account     | Email                 |
+| ----------- | --------------------- |
 | Alex Morgan | `alex@hobbyhood.demo` |
-| Sara Green | `sara@hobbyhood.demo` |
-| Tom Baker | `tom@hobbyhood.demo` |
+| Sara Green  | `sara@hobbyhood.demo` |
+| Tom Baker   | `tom@hobbyhood.demo`  |
 
 **Explore the demo** signs in as Alex. A development database with no groups receives six fictional local groups covering hiking, photography, coffee, cycling, board games, and yoga. Alex owns the hiking and coffee groups; Sara is an approved hiking member and Tom has a pending hiking request. Ordinary browser tabs share a session; use a private window for another account.
 

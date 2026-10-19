@@ -39,10 +39,10 @@ npm.cmd --prefix client run dev
 
 ## Configuration
 
-| Setting | Default | Purpose |
-| --- | --- | --- |
-| `ConnectionStrings:Community` | `Data Source=community.db` | Accounts, groups, memberships, meetings, RSVPs, and chat. |
-| `ASPNETCORE_ENVIRONMENT` | Development in launch profile | Sample seeding, demo login, and Swagger. |
+| Setting                       | Default                       | Purpose                                                   |
+| ----------------------------- | ----------------------------- | --------------------------------------------------------- |
+| `ConnectionStrings:Community` | `Data Source=community.db`    | Accounts, groups, memberships, meetings, RSVPs, and chat. |
+| `ASPNETCORE_ENVIRONMENT`      | Development in launch profile | Sample seeding, demo login, and Swagger.                  |
 
 Use double underscores in environment variables, for example:
 
@@ -123,15 +123,15 @@ Vite dev/preview servers are not production hosting. Production needs HTTPS prox
 
 ## Troubleshooting
 
-| Symptom | Check |
-| --- | --- |
-| API unavailable | Start the API and verify the Vite proxy port. |
-| No nearby groups | Check profile coordinates, select matching hobbies or Select all, widen radius, or create a group. Clear selects no hobbies and shows no groups; owned groups are only in My Groups. |
-| Group preview not visible | Hover its list item or focus a link in it; marker hover alone does not open a preview. |
-| Cannot chat/propose | The group owner must approve the join request first. |
-| Missing demo login | Both the UI and server must be Development. Existing passwords are not reset. |
-| Map/images/fonts missing | Check network access, content blockers, and providers. |
-| Geolocation unavailable | Grant permission or enter coordinates; remote deployments need HTTPS. |
-| Upgrade fails | Check writable database/backup directory, available space, and API logs. Do not remove the backup requirement. |
+| Symptom                   | Check                                                                                                                                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| API unavailable           | Start the API and verify the Vite proxy port.                                                                                                                                        |
+| No nearby groups          | Check profile coordinates, select matching hobbies or Select all, widen radius, or create a group. Clear selects no hobbies and shows no groups; owned groups are only in My Groups. |
+| Group preview not visible | Hover its list item or focus a link in it; marker hover alone does not open a preview.                                                                                               |
+| Cannot chat/propose       | The group owner must approve the join request first.                                                                                                                                 |
+| Missing demo login        | Both the UI and server must be Development. Existing passwords are not reset.                                                                                                        |
+| Map/images/fonts missing  | Check network access, content blockers, and providers.                                                                                                                               |
+| Geolocation unavailable   | Grant permission or enter coordinates; remote deployments need HTTPS.                                                                                                                |
+| Upgrade fails             | Check writable database/backup directory, available space, and API logs. Do not remove the backup requirement.                                                                       |
 
 Discovery currently scans groups/memberships/times in memory. Chat is cursor-paginated and polled; SQLite, query strategy, and delivery transport need review before large-scale deployment.

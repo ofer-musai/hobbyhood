@@ -19,44 +19,44 @@ Controllers bind HTTP requests, apply authorization/model validation, and handle
 
 ## Server Modules
 
-| Module | Responsibility |
-| --- | --- |
-| [Program](../server/Program.cs) | Composition, cookies, rate limits, request protection, initialization. |
-| [Account controller](../server/Controllers/AccountController.cs) | Login/register/demo/logout, own profile, catalog. |
-| [Groups controller](../server/Controllers/GroupsController.cs) | Group, membership, meetup, RSVP, and chat HTTP endpoints. |
-| [Exception filter](../server/Filters/CommunityExceptionFilter.cs) | Domain errors to HTTP 400/401/403/404/409. |
-| [Profile service](../server/Services/ProfileService.cs) | Authentication, password hashing, profile validation/projection. |
-| [Group service](../server/Services/GroupService.cs) | Search, creation, owner administration, membership approvals. |
-| [Meetup service](../server/Services/GroupMeetupService.cs) | Proposals, owner confirmation, overlap, revisions, RSVP. |
-| [Chat service](../server/Services/GroupChatService.cs) | Membership access, validation, pagination, deletion permissions. |
-| [Profile repository](../server/Repositories/ProfileRepository.cs) | Account persistence behind [its interface](../server/Repositories/IProfileRepository.cs). |
-| [Group repository](../server/Repositories/GroupRepository.cs) | Group persistence/transactions behind [its interface](../server/Repositories/IGroupRepository.cs). |
-| [Group contracts](../server/Contracts/GroupContracts.cs) | Validated requests and explicit responses. |
-| [Context](../server/Data/CommunityDbContext.cs) | EF tables, foreign keys, indexes, UTC, concurrency. |
-| [Schema initializer](../server/Data/GroupSchema.cs) | Fresh initialization and backup-protected legacy upgrade. |
-| [Seed](../server/Data/GroupSeed.cs) | Missing sample accounts and Development-only group seed. |
+| Module                                                            | Responsibility                                                                                     |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [Program](../server/Program.cs)                                   | Composition, cookies, rate limits, request protection, initialization.                             |
+| [Account controller](../server/Controllers/AccountController.cs)  | Login/register/demo/logout, own profile, catalog.                                                  |
+| [Groups controller](../server/Controllers/GroupsController.cs)    | Group, membership, meetup, RSVP, and chat HTTP endpoints.                                          |
+| [Exception filter](../server/Filters/CommunityExceptionFilter.cs) | Domain errors to HTTP 400/401/403/404/409.                                                         |
+| [Profile service](../server/Services/ProfileService.cs)           | Authentication, password hashing, profile validation/projection.                                   |
+| [Group service](../server/Services/GroupService.cs)               | Search, creation, owner administration, membership approvals.                                      |
+| [Meetup service](../server/Services/GroupMeetupService.cs)        | Proposals, owner confirmation, overlap, revisions, RSVP.                                           |
+| [Chat service](../server/Services/GroupChatService.cs)            | Membership access, validation, pagination, deletion permissions.                                   |
+| [Profile repository](../server/Repositories/ProfileRepository.cs) | Account persistence behind [its interface](../server/Repositories/IProfileRepository.cs).          |
+| [Group repository](../server/Repositories/GroupRepository.cs)     | Group persistence/transactions behind [its interface](../server/Repositories/IGroupRepository.cs). |
+| [Group contracts](../server/Contracts/GroupContracts.cs)          | Validated requests and explicit responses.                                                         |
+| [Context](../server/Data/CommunityDbContext.cs)                   | EF tables, foreign keys, indexes, UTC, concurrency.                                                |
+| [Schema initializer](../server/Data/GroupSchema.cs)               | Fresh initialization and backup-protected legacy upgrade.                                          |
+| [Seed](../server/Data/GroupSeed.cs)                               | Missing sample accounts and Development-only group seed.                                           |
 
 ## Client Modules
 
-| Module | Responsibility |
-| --- | --- |
-| [App](../client/src/app/App.tsx) | Session boundary and authentication page. |
-| [Workspace](../client/src/app/CommunityWorkspace.tsx) | Routes, navigation, profile/about/create dialogs. |
-| [Groups page](../client/src/pages/GroupsPage.tsx) | Discover and My Groups views. |
-| [Group page](../client/src/pages/GroupPage.tsx) | Public preview, inline meetings/members, and responsive chat/location sidebar. |
-| [Group list hook](../client/src/hooks/useGroups.ts) | Deferred search, debounce, aborts, polling, and profile-default multi-hobby filtering. |
+| Module                                                                 | Responsibility                                                                                        |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| [App](../client/src/app/App.tsx)                                       | Session boundary and authentication page.                                                             |
+| [Workspace](../client/src/app/CommunityWorkspace.tsx)                  | Routes, navigation, profile/about/create dialogs.                                                     |
+| [Groups page](../client/src/pages/GroupsPage.tsx)                      | Discover and My Groups views.                                                                         |
+| [Group page](../client/src/pages/GroupPage.tsx)                        | Public preview, inline meetings/members, and responsive chat/location sidebar.                        |
+| [Group list hook](../client/src/hooks/useGroups.ts)                    | Deferred search, debounce, aborts, polling, and profile-default multi-hobby filtering.                |
 | [Discovery map](../client/src/components/groups/GroupDiscoveryMap.tsx) | Hobby-icon markers, saved-location pin, list-driven photo preview, and padding-aware map positioning. |
-| [Group card](../client/src/components/groups/GroupCard.tsx) | Compact discovery item with optional hover/focus callbacks and active-marker highlighting. |
-| [Detail hook](../client/src/hooks/useGroupDetail.ts) | Detail and approved-member meeting polling. |
-| [Editor](../client/src/components/groups/GroupEditor.tsx) | Creation/edit form, public venue, initial time options. |
-| [Meetups](../client/src/components/groups/GroupMeetups.tsx) | Proposals, revisions, RSVP, confirmation, history/calendar. |
-| [Chat](../client/src/components/groups/GroupChat.tsx) | Cursor pagination, polling, composer, scroll preservation. |
-| [Members](../client/src/components/groups/GroupMembers.tsx) | Owner-first roster with Owner tag, pending requests, owner decisions/removal. |
-| [Hobby icons](../client/src/components/shared/HobbyIcon.tsx) | Lucide icon for each catalog hobby, reused in covers and map markers. |
-| [Venue map](../client/src/components/groups/GroupVenueMap.tsx) | Lazy-loaded Leaflet meeting-location map. |
-| [API client](../client/src/api/communityApi.ts) | Contracts, same-origin fetch, cookie/header/error handling. |
-| [Utilities](../client/src/utils/groups.ts) | Local/UTC time conversion, formatting, hobby image sources. |
-| [Theme](../client/src/app/theme.ts) | Mantine theme: colors, fonts, and component defaults. |
+| [Group card](../client/src/components/groups/GroupCard.tsx)            | Compact discovery item with optional hover/focus callbacks and active-marker highlighting.            |
+| [Detail hook](../client/src/hooks/useGroupDetail.ts)                   | Detail and approved-member meeting polling.                                                           |
+| [Editor](../client/src/components/groups/GroupEditor.tsx)              | Creation/edit form, public venue, initial time options.                                               |
+| [Meetups](../client/src/components/groups/GroupMeetups.tsx)            | Proposals, revisions, RSVP, confirmation, history/calendar.                                           |
+| [Chat](../client/src/components/groups/GroupChat.tsx)                  | Cursor pagination, polling, composer, scroll preservation.                                            |
+| [Members](../client/src/components/groups/GroupMembers.tsx)            | Owner-first roster with Owner tag, pending requests, owner decisions/removal.                         |
+| [Hobby icons](../client/src/components/shared/HobbyIcon.tsx)           | Lucide icon for each catalog hobby, reused in covers and map markers.                                 |
+| [Venue map](../client/src/components/groups/GroupVenueMap.tsx)         | Lazy-loaded Leaflet meeting-location map.                                                             |
+| [API client](../client/src/api/communityApi.ts)                        | Contracts, same-origin fetch, cookie/header/error handling.                                           |
+| [Utilities](../client/src/utils/groups.ts)                             | Local/UTC time conversion, formatting, hobby image sources.                                           |
+| [Theme](../client/src/app/theme.ts)                                    | Mantine theme: colors, fonts, and component defaults.                                                 |
 
 Routes are `/groups`, `/my-groups`, and `/groups/:id`. Unknown paths redirect to `/groups` after authentication. Signed-out users see authentication while retaining the requested URL. Feature components are under `components/groups`; profiles, shared primitives, and navigation remain separate.
 
