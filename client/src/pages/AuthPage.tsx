@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowRight, Compass, Heart, LoaderCircle, MapPin } from 'lucide-react'
+import { Alert, Box, Button, Divider, Group, Image, Overlay, PasswordInput, SimpleGrid, Stack, Tabs, Text, TextInput, Title } from '@mantine/core'
+import { ArrowRight, Compass, Heart, MapPin } from 'lucide-react'
 import { communityApi, emptyProfile, type Profile, type ProfileInput } from '../api/communityApi'
 import ProfileForm from '../components/profile/ProfileForm'
 import Brand from '../components/shared/Brand'
+import Eyebrow from '../components/shared/Eyebrow'
+import IconText from '../components/shared/IconText'
 
 export default function AuthPage({ onLogin }: { onLogin: (profile: Profile) => void }) {
   const [register, setRegister] = useState(false)
@@ -20,31 +23,38 @@ export default function AuthPage({ onLogin }: { onLogin: (profile: Profile) => v
     } catch (error) { setError(error instanceof Error ? error.message : 'Unable to sign in.') }
     finally { setBusy(false) }
   }
-  return <div className="auth-page">
-    <section className="auth-photo">
-      <img src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1800&q=85" alt="Friends enjoying an afternoon outside together" />
-      <Brand />
-      <div className="auth-photo-caption"><span className="eyebrow">GOOD DAYS. GREAT COMPANY.</span><h1>Life's better<br />in good company.</h1><span className="photo-location"><MapPin size={15} /> Somewhere close to home</span></div>
-      <span className="photo-credit">A little more offline. A lot more together.</span>
-    </section>
-    <main className="auth-main">
-      <div className="auth-mobile-brand"><Brand /></div>
-      <div className={`auth-form-wrap ${register ? 'register-wrap' : ''}`}>
-        <span className="auth-kicker"><span /> YOUR NEXT GROUP IS CLOSE BY</span>
-        <h2>{register ? 'Make yourself at home.' : 'Welcome to the neighborhood.'}</h2>
-        <p className="muted">{register ? 'Make room for something you love.' : 'Good to have you here. Come on in.'}</p>
-        <div className="auth-tabs"><button className={!register ? 'active' : ''} onClick={() => { setRegister(false); setError('') }}>Log in</button><button className={register ? 'active' : ''} onClick={() => { setRegister(true); setError('') }}>Create an account</button></div>
-        <form onSubmit={event => void submit(event)}>
+  return <SimpleGrid cols={{ base: 1, xs: 2 }} spacing={0} mih="100dvh" bg="white">
+    <Box component="section" pos="relative" mih="100dvh" bg="#607860" c="white" visibleFrom="xs" style={{ overflow: 'hidden' }}>
+      <Image src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1800&q=85" alt="Friends enjoying an afternoon outside together" pos="absolute" inset={0} h="100%" w="100%" fit="cover" style={{ objectPosition: '48% 50%' }} />
+      <Overlay gradient="linear-gradient(180deg, #16291a42 0%, transparent 35%, #142719b8 100%)" opacity={1} zIndex={0} />
+      <Box pos="absolute" top={42} left={45} style={{ zIndex: 1 }}><Brand inverted size={28} /></Box>
+      <Stack pos="absolute" bottom={130} left={{ base: 28, md: 55 }} right={30} gap={18} style={{ zIndex: 1 }}>
+        <Eyebrow c="#e2ead2">GOOD DAYS. GREAT COMPANY.</Eyebrow>
+        <Title order={1} fz={{ base: 34, md: 40, lg: 48 }} fw={650} lh={1.25} maw={500}>Life's better<br />in good company.</Title>
+        <IconText icon={MapPin} size={15} fz={11} c="#e2e8d9">Somewhere close to home</IconText>
+      </Stack>
+      <Text pos="absolute" bottom={38} left={55} fz={10} c="#e7eadb" style={{ zIndex: 1 }}>A little more offline. A lot more together.</Text>
+    </Box>
+    <Box component="main" pos="relative" display="flex" px={{ base: 24, sm: 40 }} pt={{ base: 110, xs: 65 }} pb={80} style={{ alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(145deg, #fff 60%, #edf3f6)' }}>
+      <Box pos="absolute" top={30} left={28} hiddenFrom="xs"><Brand size={21} /></Box>
+      <Box w={400} maw="100%" py={register ? 15 : 0}>
+        <Eyebrow>YOUR NEXT GROUP IS CLOSE BY</Eyebrow>
+        <Title order={2} fz={register ? 27 : 31} fw={750} lh={1.35} mt={17} mb={12}>{register ? 'Make yourself at home.' : 'Welcome to the neighborhood.'}</Title>
+        <Text fz="sm" c="dimmed">{register ? 'Make room for something you love.' : 'Good to have you here. Come on in.'}</Text>
+        <Tabs value={register ? 'register' : 'login'} onChange={value => { setRegister(value === 'register'); setError('') }} my={register ? 20 : 28}>
+          <Tabs.List><Tabs.Tab value="login">Log in</Tabs.Tab><Tabs.Tab value="register">Create an account</Tabs.Tab></Tabs.List>
+        </Tabs>
+        <form onSubmit={event => void submit(event)}><Stack gap={register ? 13 : 18}>
           {register && <ProfileForm value={profile} onChange={setProfile} />}
-          <label>Email address<input type="email" autoComplete="email" placeholder="you@example.com" required maxLength={254} value={email} onChange={event => setEmail(event.target.value)} /></label>
-          <label>Password<input type="password" autoComplete={register ? 'new-password' : 'current-password'} placeholder={register ? 'At least 10 characters' : 'Your password'} required minLength={register ? 10 : 1} maxLength={128} value={password} onChange={event => setPassword(event.target.value)} /></label>
-          {error && <p className="form-error" role="alert">{error}</p>}
-          <button className="button primary auth-submit" disabled={busy || (register && !profile.hobbies.length)}>{busy ? <LoaderCircle className="spin" size={18} /> : <>{register ? 'Create account' : 'Log in'}<ArrowRight size={18} /></>}</button>
-        </form>
-        {import.meta.env.DEV && <><div className="divider"><span />or take a look around<span /></div><button className="button demo-button" disabled={busy} onClick={() => void submit(undefined, true)}><Compass size={18} /> Explore the demo<ArrowRight size={17} /></button></>}
-        <div className="auth-note"><Heart size={14} /> Good company, close to home.</div>
-      </div>
-      <footer className="auth-footer">hobbyhood &copy; {new Date().getFullYear()}<span>A little closer, together.</span></footer>
-    </main>
-  </div>
+          <TextInput label="Email address" size="md" type="email" autoComplete="email" placeholder="you@example.com" required maxLength={254} value={email} onChange={event => setEmail(event.target.value)} />
+          <PasswordInput label="Password" size="md" autoComplete={register ? 'new-password' : 'current-password'} placeholder={register ? 'At least 10 characters' : 'Your password'} required minLength={register ? 10 : 1} maxLength={128} value={password} onChange={event => setPassword(event.target.value)} />
+          {error && <Alert color="red">{error}</Alert>}
+          <Button type="submit" size="md" mt={6} fullWidth justify="space-between" loading={busy} disabled={register && !profile.hobbies.length} rightSection={<ArrowRight size={18} />}>{register ? 'Create account' : 'Log in'}</Button>
+        </Stack></form>
+        {import.meta.env.DEV && <><Divider my={23} label="or take a look around" labelPosition="center" /><Button variant="light" color="blue" size="md" fullWidth justify="space-between" disabled={busy} leftSection={<Compass size={18} />} rightSection={<ArrowRight size={17} />} onClick={() => void submit(undefined, true)}>Explore the demo</Button></>}
+        <Group justify="center" gap={6} mt={27} fz="xs" c="dimmed"><Heart size={14} />Good company, close to home.</Group>
+      </Box>
+      <Group component="footer" pos="absolute" bottom={25} left={{ base: 24, sm: 35 }} right={{ base: 24, sm: 35 }} justify="space-between" gap={12} fz={11} c="dimmed">hobbyhood &copy; {new Date().getFullYear()}<span>A little closer, together.</span></Group>
+    </Box>
+  </SimpleGrid>
 }

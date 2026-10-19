@@ -56,7 +56,7 @@ Controllers bind HTTP requests, apply authorization/model validation, and handle
 | [Venue map](../client/src/components/groups/GroupVenueMap.tsx) | Lazy-loaded Leaflet meeting-location map. |
 | [API client](../client/src/api/communityApi.ts) | Contracts, same-origin fetch, cookie/header/error handling. |
 | [Utilities](../client/src/utils/groups.ts) | Local/UTC time conversion, formatting, hobby image sources. |
-| [Styles](../client/src/styles/GroupApp.css) | Group, shared, authentication, profile, responsive UI. |
+| [Theme](../client/src/app/theme.ts) | Mantine theme: colors, fonts, and component defaults. |
 
 Routes are `/groups`, `/my-groups`, and `/groups/:id`. Unknown paths redirect to `/groups` after authentication. Signed-out users see authentication while retaining the requested URL. Feature components are under `components/groups`; profiles, shared primitives, and navigation remain separate.
 

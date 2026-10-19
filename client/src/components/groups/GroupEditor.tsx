@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Check, LoaderCircle, LocateFixed, Plus, Trash2 } from 'lucide-react'
+import { ActionIcon, Alert, Button, Divider, Fieldset, Group, NativeSelect, NumberInput, SimpleGrid, Stack, Text, TextInput, Textarea } from '@mantine/core'
+import { Check, LocateFixed, Plus, Trash2 } from 'lucide-react'
 import { communityApi, type HobbyGroup, type Profile } from '../../api/communityApi'
 import { newTimeDraft, serializeTime } from '../../utils/groups'
 import Dialog from '../shared/Dialog'
@@ -39,17 +40,28 @@ export default function GroupEditor({ current, hobbies, existing, onClose, onSav
     } catch (error) { setError(error instanceof Error ? error.message : 'Unable to save the group.') }
     finally { setSaving(false) }
   }
-  return <Dialog title={existing ? 'Edit group' : 'Create a group'} className="group-editor" onClose={onClose} busy={saving}>
-    <form className="group-form" onSubmit={event => void submit(event)}>
-      <label>Group name<input required maxLength={100} value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} placeholder="Saturday trail club" /></label>
-      <label>Hobby<select value={draft.hobby} onChange={event => setDraft({ ...draft, hobby: event.target.value })}>{hobbies.map(hobby => <option key={hobby}>{hobby}</option>)}</select></label>
-      <label>Description<textarea rows={3} maxLength={1500} value={draft.description} onChange={event => setDraft({ ...draft, description: event.target.value })} placeholder="What brings your group together?" /></label>
-      <label>Meeting location<input required maxLength={160} value={draft.location} onChange={event => setDraft({ ...draft, location: event.target.value })} placeholder="Public venue, address, or park entrance" /></label>
-      <div className="field-heading"><span>Meeting coordinates</span><button type="button" className="text-button" onClick={locate} disabled={locating}>{locating ? <LoaderCircle size={14} className="spin" /> : <LocateFixed size={14} />}Use my location</button></div>
-      <div className="form-row"><label>Latitude<input required type="number" step="any" min={-90} max={90} value={draft.latitude} onChange={event => setDraft({ ...draft, latitude: Number(event.target.value) })} /></label><label>Longitude<input required type="number" step="any" min={-180} max={180} value={draft.longitude} onChange={event => setDraft({ ...draft, longitude: Number(event.target.value) })} /></label></div>
-      {!existing && <fieldset className="candidate-times"><legend>Candidate meeting times</legend>{times.map((time, index) => <div className="candidate-time" key={index}><div className="field-heading"><strong>Option {index + 1}</strong><button type="button" className="icon-button" title={`Remove time ${index + 1}`} aria-label={`Remove time ${index + 1}`} disabled={times.length === 1} onClick={() => setTimes(times.filter((_, position) => position !== index))}><Trash2 size={15} /></button></div><TimeFields value={time} notes={false} onChange={value => setTimes(times.map((item, position) => position === index ? value : item))} /></div>)}<button type="button" className="text-button" disabled={times.length >= 8} onClick={() => setTimes([...times, newTimeDraft()])}><Plus size={15} />Add another time</button></fieldset>}
-      {error && <p className="form-error" role="alert">{error}</p>}
-      <div className="dialog-actions"><button type="button" className="button secondary" disabled={saving} onClick={onClose}>Cancel</button><button className="button primary" disabled={saving || locating}>{saving ? <LoaderCircle size={16} className="spin" /> : <Check size={16} />}{existing ? 'Save changes' : 'Create group'}</button></div>
-    </form>
+  return <Dialog title={existing ? 'Edit group' : 'Create a group'} size={580} onClose={onClose} busy={saving}>
+    <form onSubmit={event => void submit(event)}><Stack gap={16}>
+      <TextInput label="Group name" required maxLength={100} value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} placeholder="Saturday trail club" />
+      <NativeSelect label="Hobby" value={draft.hobby} onChange={event => setDraft({ ...draft, hobby: event.target.value })} data={hobbies} />
+      <Textarea label="Description" rows={3} maxLength={1500} value={draft.description} onChange={event => setDraft({ ...draft, description: event.target.value })} placeholder="What brings your group together?" />
+      <TextInput label="Meeting location" required maxLength={160} value={draft.location} onChange={event => setDraft({ ...draft, location: event.target.value })} placeholder="Public venue, address, or park entrance" />
+      <Stack gap={6}>
+        <Group justify="space-between" gap={8}><Text fz="sm" fw={500}>Meeting coordinates</Text><Button variant="subtle" size="compact-xs" loading={locating} leftSection={<LocateFixed size={14} />} onClick={locate}>Use my location</Button></Group>
+        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing={12}><NumberInput label="Latitude" required min={-90} max={90} hideControls value={draft.latitude} onChange={latitude => setDraft({ ...draft, latitude: Number(latitude) })} /><NumberInput label="Longitude" required min={-180} max={180} hideControls value={draft.longitude} onChange={longitude => setDraft({ ...draft, longitude: Number(longitude) })} /></SimpleGrid>
+      </Stack>
+      {!existing && <Fieldset variant="unstyled" legend={<Text span fz="sm" fw={600}>Candidate meeting times</Text>} pt={15} style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}>
+        <Stack gap={15}>
+          {times.map((time, index) => <Stack key={index} gap={8}>
+            <Group justify="space-between"><Text fz="sm" fw={600}>Option {index + 1}</Text><ActionIcon variant="subtle" color="gray" title={`Remove time ${index + 1}`} aria-label={`Remove time ${index + 1}`} disabled={times.length === 1} onClick={() => setTimes(times.filter((_, position) => position !== index))}><Trash2 size={15} /></ActionIcon></Group>
+            <TimeFields value={time} notes={false} onChange={value => setTimes(times.map((item, position) => position === index ? value : item))} />
+            <Divider />
+          </Stack>)}
+          <Button variant="subtle" size="compact-sm" w="fit-content" disabled={times.length >= 8} leftSection={<Plus size={15} />} onClick={() => setTimes([...times, newTimeDraft()])}>Add another time</Button>
+        </Stack>
+      </Fieldset>}
+      {error && <Alert color="red">{error}</Alert>}
+      <Group justify="flex-end" gap={9} pt={16} style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}><Button variant="default" disabled={saving} onClick={onClose}>Cancel</Button><Button type="submit" loading={saving} disabled={locating} leftSection={<Check size={16} />}>{existing ? 'Save changes' : 'Create group'}</Button></Group>
+    </Stack></form>
   </Dialog>
 }

@@ -28,7 +28,7 @@ Use the URL printed by Vite, normally `http://localhost:5173`. Its proxy forward
 - [Profile form](src/components/profile/ProfileForm.tsx) and [dialog](src/components/profile/ProfileDialog.tsx): shared account editing.
 - [Dialog](src/components/shared/Dialog.tsx), [confirmation](src/components/shared/ConfirmDialog.tsx), [avatar](src/components/shared/Avatar.tsx), and [brand](src/components/shared/Brand.tsx): shared primitives.
 - [Group utilities](src/utils/groups.ts): hobby images, local/UTC conversion, display formatting.
-- [Application styles](src/styles/GroupApp.css) and [global styles](src/styles/index.css): responsive visual system.
+- [Mantine theme](src/app/theme.ts): colors, fonts, and component defaults for the Mantine UI library.
 
 Routes: `/groups` discovers nearby groups, `/my-groups` lists owned/joined/pending groups, `/groups/:id` opens a group. Unknown paths redirect to `/groups` after authentication. Production must serve the frontend entry for page routes without rewriting API requests.
 

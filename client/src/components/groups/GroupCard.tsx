@@ -1,17 +1,48 @@
+import { Badge, Box, Card, Group, Stack, Text, Title, VisuallyHidden } from '@mantine/core'
 import { CalendarDays, CircleCheck, Clock3, Crown, MapPin, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { HobbyGroup } from '../../api/communityApi'
 import { meetingDate } from '../../utils/groups'
+import IconText from '../shared/IconText'
 import GroupCover from './GroupCover'
 
-export default function GroupCard({ group, active = false, onHoverChange, onFocusChange }: { group: HobbyGroup; active?: boolean; onHoverChange?: (hovered: boolean) => void; onFocusChange?: (focused: boolean) => void }) {
+interface Props {
+  group: HobbyGroup
+  compact?: boolean
+  active?: boolean
+  onHoverChange?: (hovered: boolean) => void
+  onFocusChange?: (focused: boolean) => void
+}
+
+export default function GroupCard({ group, compact = false, active = false, onHoverChange, onFocusChange }: Props) {
   const status = group.membershipStatus === 'owner' ? 'Your group' : group.membershipStatus === 'member' ? 'Member' : group.membershipStatus === 'pending' ? 'Request pending' : ''
-  return <Link className={`group-card group-card-link${active ? ' map-active' : ''}`} to={`/groups/${group.id}`} aria-label={`Open ${group.name}${status ? `, ${status}` : ''}`} onMouseEnter={() => onHoverChange?.(true)} onMouseLeave={() => onHoverChange?.(false)} onFocus={() => onFocusChange?.(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) onFocusChange?.(false) }}>
-    <div className="group-cover-link"><GroupCover hobby={group.hobby} name={group.name} /></div>
-    <div className="group-card-body"><div className="group-card-meta"><span className="group-card-hobby">{group.hobby}</span><span><Users size={13} />{group.memberCount} {group.memberCount === 1 ? 'member' : 'members'}</span><span>{group.distance} km away</span></div>
-      <h2 className="group-card-title"><span>{group.name}</span>{status && <span className={`group-membership-indicator status-${group.membershipStatus}`} title={status}>{group.membershipStatus === 'owner' ? <Crown size={16} aria-hidden="true" /> : group.membershipStatus === 'pending' ? <Clock3 size={16} aria-hidden="true" /> : <CircleCheck size={16} aria-hidden="true" />}<span className="sr-only">{status}</span></span>}</h2><p>{group.description || 'A new group in the neighborhood.'}</p>
-      <div className="group-card-location"><MapPin size={14} /><span>{group.location}</span></div>
-      <div className="group-card-time"><CalendarDays size={14} /><span>{group.timeOptions[0] ? meetingDate(group.timeOptions[0].startsAtUtc) : 'No upcoming times'}</span></div>
-    </div>
-  </Link>
+  const members = `${group.memberCount} ${group.memberCount === 1 ? 'member' : 'members'}`
+  const indicator = status && <Box component="span" pos="absolute" top={8} right={8} c={group.membershipStatus === 'pending' ? 'yellow.8' : 'forest.8'} title={status}>
+    {group.membershipStatus === 'owner' ? <Crown size={16} aria-hidden="true" /> : group.membershipStatus === 'pending' ? <Clock3 size={16} aria-hidden="true" /> : <CircleCheck size={16} aria-hidden="true" />}<VisuallyHidden>{status}</VisuallyHidden>
+  </Box>
+  const details = <>
+    <IconText icon={MapPin} fz={compact ? 11 : 'xs'} c="dimmed"><Text inherit truncate>{group.location}</Text></IconText>
+    <IconText icon={CalendarDays} fz={compact ? 11 : 'xs'} c="dimmed">{group.timeOptions[0] ? meetingDate(group.timeOptions[0].startsAtUtc) : 'No upcoming times'}</IconText>
+  </>
+  return <Card component={Link} to={`/groups/${group.id}`} withBorder radius="md" padding={compact ? 10 : 0} shadow={active ? 'sm' : undefined}
+    aria-label={`Open ${group.name}${status ? `, ${status}` : ''}`} style={{ borderColor: active ? '#6a9b80' : undefined, boxShadow: active ? '0 0 0 1px #6a9b80' : undefined }}
+    onMouseEnter={() => onHoverChange?.(true)} onMouseLeave={() => onHoverChange?.(false)} onFocus={() => onFocusChange?.(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) onFocusChange?.(false) }}>
+    {indicator}
+    {compact ? <Group wrap="nowrap" align="flex-start" gap={10}>
+      <GroupCover hobby={group.hobby} name={group.name} w={{ base: 72, xs: 88 }} h={{ base: 72, xs: 88 }} radius={4} />
+      <Stack gap={2} miw={0} flex={1}>
+        <Group gap={6} pr={26}><Badge size="sm" radius="sm" tt="none" variant="light" color="blue">{group.hobby}</Badge><Badge size="sm" radius="sm" tt="none" variant="light" leftSection={<Users size={11} />}>{members}</Badge><Badge size="sm" radius="sm" tt="none" variant="light" color="yellow">{group.distance} km away</Badge></Group>
+        <Title order={2} fz={14} lh={1.4} my={4} style={{ overflowWrap: 'anywhere' }}>{group.name}</Title>
+        {details}
+      </Stack>
+    </Group> : <>
+      <Card.Section><GroupCover hobby={group.hobby} name={group.name} badge /></Card.Section>
+      <Stack gap={8} p={19} flex={1}>
+        <Group justify="space-between" gap={8} fz="xs" c="dimmed"><IconText icon={Users} size={13}>{members}</IconText><span>{group.distance} km away</span></Group>
+        <Title order={2} fz={17} lh={1.4} mt={5} pr={20} style={{ overflowWrap: 'anywhere' }}>{group.name}</Title>
+        <Text fz="sm" c="dimmed" lineClamp={2} mb={8}>{group.description || 'A new group in the neighborhood.'}</Text>
+        {details}
+      </Stack>
+    </>}
+  </Card>
 }

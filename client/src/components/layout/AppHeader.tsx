@@ -1,3 +1,4 @@
+import { Group, Text, UnstyledButton, Button } from '@mantine/core'
 import { ChevronDown, Compass, Users } from 'lucide-react'
 import type { Profile } from '../../api/communityApi'
 import Avatar from '../shared/Avatar'
@@ -11,12 +12,17 @@ interface Props {
 }
 
 export default function AppHeader({ current, view, onNavigate, onProfile }: Props) {
-  return <header className="app-header">
-    <Brand />
-    <nav className="header-nav" aria-label="Main navigation">
-      <button aria-label="Discover groups" title="Discover groups" className={view === 'discover' ? 'active' : ''} onClick={() => onNavigate('discover')}><Compass size={17} /><span>Discover</span></button>
-      <button aria-label="My groups" title="My groups" className={view === 'groups' ? 'active' : ''} onClick={() => onNavigate('groups')}><Users size={17} /><span>My groups</span></button>
-    </nav>
-    <div className="header-right"><span className="local-label"><span /> A LITTLE MORE LOCAL</span><button className="profile-trigger" onClick={onProfile} title="Edit your profile"><Avatar profile={current} /><span>{current.name.split(' ')[0]}<ChevronDown size={13} /></span></button></div>
-  </header>
+  const navItem = (target: 'discover' | 'groups', label: string, Icon: typeof Compass) =>
+    <Button variant={view === target ? 'light' : 'subtle'} color={view === target ? 'forest' : 'gray'} leftSection={<Icon size={17} />} aria-current={view === target ? 'page' : undefined} onClick={() => onNavigate(target)}>{label}</Button>
+  return <Group h="100%" px={{ base: 17, sm: 32 }} justify="space-between" wrap="nowrap" gap={25}>
+    <Brand size={25} />
+    <Group component="nav" aria-label="Main navigation" gap="md" visibleFrom="xs">
+      {navItem('discover', 'Discover', Compass)}
+      {navItem('groups', 'My groups', Users)}
+    </Group>
+    <Group gap={26} wrap="nowrap">
+      <Text fz={9} c="dimmed" visibleFrom="lg">A LITTLE MORE LOCAL</Text>
+      <UnstyledButton onClick={onProfile} title="Edit your profile" aria-label="Edit your profile"><Group gap={10} wrap="nowrap"><Avatar profile={current} size={34} /><Group gap={6} visibleFrom="sm"><Text fz="xs" fw={600}>{current.name.split(' ')[0]}</Text><ChevronDown size={13} /></Group></Group></UnstyledButton>
+    </Group>
+  </Group>
 }
