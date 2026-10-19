@@ -4,17 +4,18 @@ namespace BaseWebApp.Server.Repositories;
 
 public interface IGroupRepository
 {
-    Task<List<HobbyGroup>> GetGroupsAsync();
+    Task<List<HobbyGroup>> FindGroupsAsync(int excludedOwnerId, string? hobby, GeoBounds bounds);
+    Task<List<HobbyGroup>> GetGroupsForProfileAsync(int profileId);
     Task<HobbyGroup?> FindGroupAsync(int id);
     void AddGroup(HobbyGroup group);
     void RemoveGroup(HobbyGroup group);
-    Task<List<CommunityProfile>> GetProfilesAsync(IEnumerable<int> ids);
     Task<List<GroupMembership>> GetMembershipsAsync(IEnumerable<int> groupIds);
     Task<GroupMembership?> FindMembershipAsync(int groupId, int profileId);
     void AddMembership(GroupMembership membership);
     void RemoveMembership(GroupMembership membership);
     Task<List<GroupMeetup>> GetMeetupsAsync(IEnumerable<int> groupIds);
     Task<GroupMeetup?> FindMeetupAsync(int groupId, int id);
+    Task<List<GroupMeetup>> GetOpenProposalsAsync(int groupId, int proposedById);
     void AddMeetup(GroupMeetup meetup);
     Task<List<GroupRsvp>> GetRsvpsAsync(IEnumerable<int> meetupIds);
     Task<GroupRsvp?> FindRsvpAsync(int meetupId, int profileId);

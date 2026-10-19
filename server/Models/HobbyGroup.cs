@@ -1,5 +1,9 @@
 namespace BaseWebApp.Server.Models;
 
+public enum MembershipStatus { Pending, Member }
+
+public enum MeetupStatus { Proposed, Confirmed, Cancelled }
+
 public class HobbyGroup
 {
     public int Id { get; set; }
@@ -18,7 +22,7 @@ public class GroupMembership
     public int Id { get; set; }
     public int GroupId { get; set; }
     public int ProfileId { get; set; }
-    public string Status { get; set; } = "pending";
+    public MembershipStatus Status { get; set; } = MembershipStatus.Pending;
     public DateTime RequestedAtUtc { get; set; } = DateTime.UtcNow;
 }
 
@@ -31,7 +35,7 @@ public class GroupMeetup
     public string TimeZoneId { get; set; } = "UTC";
     public int DurationMinutes { get; set; } = 60;
     public string Notes { get; set; } = "";
-    public string Status { get; set; } = "proposed";
+    public MeetupStatus Status { get; set; } = MeetupStatus.Proposed;
     public int Revision { get; set; } = 1;
 }
 

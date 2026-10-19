@@ -7,6 +7,7 @@ namespace BaseWebApp.Server.Repositories;
 public class ProfileRepository(CommunityDbContext db) : IProfileRepository
 {
     public Task<CommunityProfile> GetProfileAsync(int id) => db.Profiles.SingleAsync(profile => profile.Id == id);
+    public Task<List<CommunityProfile>> GetProfilesAsync(IEnumerable<int> ids) => db.Profiles.AsNoTracking().Where(profile => ids.Contains(profile.Id)).ToListAsync();
     public Task<CommunityProfile?> FindProfileByEmailAsync(string email) => db.Profiles.SingleOrDefaultAsync(profile => profile.Email == email);
     public async Task<bool> TryAddProfileAsync(CommunityProfile profile)
     {

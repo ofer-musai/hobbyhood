@@ -21,18 +21,23 @@ Controllers bind HTTP requests, apply authorization/model validation, and handle
 
 | Module                                                            | Responsibility                                                                                     |
 | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| [Program](../server/Program.cs)                                   | Composition, cookies, rate limits, request protection, initialization.                             |
+| [Program](../server/Program.cs)                                   | Composition root and middleware order; startup schema initialization and Development seeding.      |
+| [Service registration](../server/Infrastructure/ServiceCollectionExtensions.cs) | DI, JSON enum names, cookies, rate limits.                                           |
+| [Request header check](../server/Infrastructure/CommunityRequestHeaderMiddleware.cs) | `X-Community-Request` protection for mutations.                                 |
 | [Account controller](../server/Controllers/AccountController.cs)  | Login/register/demo/logout, own profile, catalog.                                                  |
 | [Groups controller](../server/Controllers/GroupsController.cs)    | Group, membership, meetup, RSVP, and chat HTTP endpoints.                                          |
 | [Exception filter](../server/Filters/CommunityExceptionFilter.cs) | Domain errors to HTTP 400/401/403/404/409.                                                         |
-| [Profile service](../server/Services/ProfileService.cs)           | Authentication, password hashing, profile validation/projection.                                   |
+| [Profile service](../server/Services/ProfileService.cs)           | Authentication, password hashing, profile validation.                                              |
+| [Profile mapping](../server/Services/ProfileMapping.cs)           | Public and own profile projections.                                                                |
+| [Group access](../server/Services/GroupAccess.cs)                 | Shared group/member/owner permission checks.                                                       |
 | [Group service](../server/Services/GroupService.cs)               | Search, creation, owner administration, membership approvals.                                      |
 | [Meetup service](../server/Services/GroupMeetupService.cs)        | Proposals, owner confirmation, overlap, revisions, RSVP.                                           |
+| [Meetup times](../server/Services/MeetupTimes.cs)                 | Candidate time validation and entity creation.                                                     |
 | [Chat service](../server/Services/GroupChatService.cs)            | Membership access, validation, pagination, deletion permissions.                                   |
 | [Profile repository](../server/Repositories/ProfileRepository.cs) | Account persistence behind [its interface](../server/Repositories/IProfileRepository.cs).          |
 | [Group repository](../server/Repositories/GroupRepository.cs)     | Group persistence/transactions behind [its interface](../server/Repositories/IGroupRepository.cs). |
 | [Group contracts](../server/Contracts/GroupContracts.cs)          | Validated requests and explicit responses.                                                         |
-| [Context](../server/Data/CommunityDbContext.cs)                   | EF tables, foreign keys, indexes, UTC, concurrency.                                                |
+| [Context](../server/Data/CommunityDbContext.cs)                   | EF tables, foreign keys, indexes, UTC and status-name conventions, concurrency.                    |
 | [Schema initializer](../server/Data/GroupSchema.cs)               | Fresh initialization and backup-protected legacy upgrade.                                          |
 | [Seed](../server/Data/GroupSeed.cs)                               | Missing sample accounts and Development-only group seed.                                           |
 
@@ -99,7 +104,7 @@ The targeted upgrade backs up the legacy database before transactionally creatin
 
 Server search excludes groups owned by the viewer, calculates Haversine distance with Earth radius 6,371 km, rounds to one decimal before radius filtering, and matches name/description/hobby/venue case-insensitively. Its optional single-hobby query uses exact catalog names. Recommended order favors a hobby in the viewer's profile, then distance; distance order uses only proximity. Shared hobbies are not required by the API.
 
-Discover's checkbox multi-select is client-side over the complete search result. Selection initially follows profile hobbies; explicit checkbox changes replace that selection until My hobbies resets it to the profile. Matching any selected hobby includes a group; an empty selection includes none. List, result count, and map consume this same filtered array. Radius defaults to 25 km with a 1-100 km slider. My Groups includes owner/member/pending relationships irrespective of radius or hobby selection. The current implementation evaluates server lists in memory and has no discovery pagination.
+Discover's checkbox multi-select is client-side over the complete search result. Selection initially follows profile hobbies; explicit checkbox changes replace that selection until My hobbies resets it to the profile. Matching any selected hobby includes a group; an empty selection includes none. List, result count, and map consume this same filtered array. Radius defaults to 25 km with a 1-100 km slider. My Groups includes owner/member/pending relationships irrespective of radius or hobby selection. Discovery filters owner, hobby, and a radius bounding box in SQL, then applies exact distance and text search in memory; there is no discovery pagination.
 
 ### Membership
 

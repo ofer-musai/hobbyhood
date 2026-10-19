@@ -134,4 +134,4 @@ Vite dev/preview servers are not production hosting. Production needs HTTPS prox
 | Geolocation unavailable   | Grant permission or enter coordinates; remote deployments need HTTPS.                                                                                                                |
 | Upgrade fails             | Check writable database/backup directory, available space, and API logs. Do not remove the backup requirement.                                                                       |
 
-Discovery currently scans groups/memberships/times in memory. Chat is cursor-paginated and polled; SQLite, query strategy, and delivery transport need review before large-scale deployment.
+Discovery narrows groups by owner, hobby, and a radius bounding box in SQL, then filters exact distance and text in memory without pagination. Chat is cursor-paginated and polled; SQLite, query strategy, and delivery transport need review before large-scale deployment.

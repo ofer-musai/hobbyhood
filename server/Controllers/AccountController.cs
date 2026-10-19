@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using BaseWebApp.Server.Contracts;
+using BaseWebApp.Server.Infrastructure;
 using BaseWebApp.Server.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -12,7 +13,7 @@ namespace BaseWebApp.Server.Controllers;
 [ApiController, Route("api/community"), Authorize]
 public class AccountController(ProfileService profiles, IWebHostEnvironment environment) : ControllerBase
 {
-    private int UserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    private int UserId => User.GetUserId();
 
     [AllowAnonymous, HttpGet("hobbies")]
     public IActionResult Hobbies() => Ok(profiles.Hobbies);

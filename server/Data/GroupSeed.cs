@@ -6,10 +6,8 @@ namespace BaseWebApp.Server.Data;
 
 public static class GroupSeed
 {
-    public static async Task InitializeAsync(CommunityDbContext db, bool development)
+    public static async Task SeedAsync(CommunityDbContext db)
     {
-        await GroupSchema.InitializeAsync(db);
-        if (!development) return;
         var samples = new[]
         {
             ("Alex Morgan", "alex@hobbyhood.demo", "Hiking", "photo-1472099645785-5658abf4ff4e"),
@@ -48,11 +46,11 @@ public static class GroupSeed
             var group = new HobbyGroup { Name = name, Hobby = hobby, Description = description, Location = location, Latitude = latitude, Longitude = longitude, OwnerId = owner.Id };
             db.Groups.Add(group);
             await db.SaveChangesAsync();
-            db.Memberships.Add(new GroupMembership { GroupId = group.Id, ProfileId = owner.Id, Status = "member" });
-            if (ownerEmail != "alex@hobbyhood.demo") db.Memberships.Add(new GroupMembership { GroupId = group.Id, ProfileId = people["alex@hobbyhood.demo"].Id, Status = "member" });
+            db.Memberships.Add(new GroupMembership { GroupId = group.Id, ProfileId = owner.Id, Status = MembershipStatus.Member });
+            if (ownerEmail != "alex@hobbyhood.demo") db.Memberships.Add(new GroupMembership { GroupId = group.Id, ProfileId = people["alex@hobbyhood.demo"].Id, Status = MembershipStatus.Member });
             if (hobby == "Hiking")
             {
-                db.Memberships.Add(new GroupMembership { GroupId = group.Id, ProfileId = people["sara@hobbyhood.demo"].Id, Status = "member" });
+                db.Memberships.Add(new GroupMembership { GroupId = group.Id, ProfileId = people["sara@hobbyhood.demo"].Id, Status = MembershipStatus.Member });
                 db.Memberships.Add(new GroupMembership { GroupId = group.Id, ProfileId = people["tom@hobbyhood.demo"].Id });
             }
             foreach (var days in new[] { 3, 5 }) db.GroupMeetups.Add(new GroupMeetup { GroupId = group.Id, ProposedById = owner.Id, StartsAtUtc = DateTime.UtcNow.Date.AddDays(days).AddHours(15), DurationMinutes = 90 });

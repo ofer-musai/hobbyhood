@@ -6,17 +6,28 @@ namespace BaseWebApp.Server.Repositories;
 
 public class GroupRepository(CommunityDbContext db) : IGroupRepository
 {
-    public Task<List<HobbyGroup>> GetGroupsAsync() => db.Groups.AsNoTracking().ToListAsync();
+    public Task<List<HobbyGroup>> FindGroupsAsync(int excludedOwnerId, string? hobby, GeoBounds bounds)
+    {
+        var query = db.Groups.AsNoTracking().Where(group => group.OwnerId != excludedOwnerId
+            && group.Latitude >= bounds.MinLatitude && group.Latitude <= bounds.MaxLatitude);
+        if (bounds.MinLongitude is { } minLongitude && bounds.MaxLongitude is { } maxLongitude)
+            query = query.Where(group => group.Longitude >= minLongitude && group.Longitude <= maxLongitude);
+        if (!string.IsNullOrEmpty(hobby)) query = query.Where(group => group.Hobby == hobby);
+        return query.ToListAsync();
+    }
+    public Task<List<HobbyGroup>> GetGroupsForProfileAsync(int profileId) => db.Groups.AsNoTracking()
+        .Where(group => group.OwnerId == profileId || db.Memberships.Any(member => member.GroupId == group.Id && member.ProfileId == profileId)).ToListAsync();
     public Task<HobbyGroup?> FindGroupAsync(int id) => db.Groups.SingleOrDefaultAsync(group => group.Id == id);
     public void AddGroup(HobbyGroup group) => db.Groups.Add(group);
     public void RemoveGroup(HobbyGroup group) => db.Groups.Remove(group);
-    public Task<List<CommunityProfile>> GetProfilesAsync(IEnumerable<int> ids) => db.Profiles.AsNoTracking().Where(profile => ids.Contains(profile.Id)).ToListAsync();
     public Task<List<GroupMembership>> GetMembershipsAsync(IEnumerable<int> groupIds) => db.Memberships.AsNoTracking().Where(member => groupIds.Contains(member.GroupId)).ToListAsync();
     public Task<GroupMembership?> FindMembershipAsync(int groupId, int profileId) => db.Memberships.SingleOrDefaultAsync(member => member.GroupId == groupId && member.ProfileId == profileId);
     public void AddMembership(GroupMembership membership) => db.Memberships.Add(membership);
     public void RemoveMembership(GroupMembership membership) => db.Memberships.Remove(membership);
     public Task<List<GroupMeetup>> GetMeetupsAsync(IEnumerable<int> groupIds) => db.GroupMeetups.AsNoTracking().Where(meetup => groupIds.Contains(meetup.GroupId)).OrderBy(meetup => meetup.StartsAtUtc).ToListAsync();
     public Task<GroupMeetup?> FindMeetupAsync(int groupId, int id) => db.GroupMeetups.SingleOrDefaultAsync(meetup => meetup.GroupId == groupId && meetup.Id == id);
+    public Task<List<GroupMeetup>> GetOpenProposalsAsync(int groupId, int proposedById) => db.GroupMeetups
+        .Where(meetup => meetup.GroupId == groupId && meetup.ProposedById == proposedById && meetup.Status == MeetupStatus.Proposed).ToListAsync();
     public void AddMeetup(GroupMeetup meetup) => db.GroupMeetups.Add(meetup);
     public Task<List<GroupRsvp>> GetRsvpsAsync(IEnumerable<int> meetupIds) => db.Rsvps.AsNoTracking().Where(rsvp => meetupIds.Contains(rsvp.MeetupId)).ToListAsync();
     public Task<GroupRsvp?> FindRsvpAsync(int meetupId, int profileId) => db.Rsvps.SingleOrDefaultAsync(rsvp => rsvp.MeetupId == meetupId && rsvp.ProfileId == profileId);

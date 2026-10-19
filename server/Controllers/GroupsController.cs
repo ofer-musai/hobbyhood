@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
-using System.Security.Claims;
 using BaseWebApp.Server.Contracts;
+using BaseWebApp.Server.Infrastructure;
 using BaseWebApp.Server.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,14 +11,14 @@ namespace BaseWebApp.Server.Controllers;
 [ApiController, Route("api/community/groups"), Authorize]
 public class GroupsController(GroupService groups, GroupMeetupService meetups, GroupChatService chat) : ControllerBase
 {
-    private int UserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    private int UserId => User.GetUserId();
 
     [HttpGet]
     public async Task<IActionResult> Search([FromQuery] string? search, [FromQuery] string? hobby, [FromQuery, Range(1, 100)] double radius = 25, [FromQuery] string sort = "recommended") =>
         Ok(await groups.SearchAsync(UserId, search, hobby, radius, sort));
 
     [HttpGet("mine")]
-    public async Task<IActionResult> Mine() => Ok(await groups.SearchAsync(UserId, null, null, 100, "recommended", true));
+    public async Task<IActionResult> Mine() => Ok(await groups.MineAsync(UserId));
 
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Get(int id) => Ok(await groups.GetAsync(UserId, id));

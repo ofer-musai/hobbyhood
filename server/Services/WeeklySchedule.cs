@@ -25,9 +25,9 @@ public static class WeeklySchedule
         return firstLocal.DayOfWeek == secondLocal.DayOfWeek && firstLocal.TimeOfDay == secondLocal.TimeOfDay;
     }
 
-    public static bool Overlaps(GroupMeetup first, GroupMeetup second)
+    public static bool Overlaps(GroupMeetup first, GroupMeetup second, DateTime? afterUtc = null)
     {
-        var after = DateTime.UtcNow;
+        var after = afterUtc ?? DateTime.UtcNow;
         var horizon = after.AddYears(1);
         var firstStart = NextOccurrence(first, after);
         var secondStart = NextOccurrence(second, after);
