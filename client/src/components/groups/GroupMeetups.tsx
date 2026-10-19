@@ -1,14 +1,12 @@
 import { useState, type FormEvent } from 'react'
 
-import { Alert, Box, Button, Center, Divider, Group, SimpleGrid, Stack, Text, Title } from '@mantine/core'
+import { Alert, Box, Button, Divider, Group, Title } from '@mantine/core'
 
 import { Plus, Repeat2 } from 'lucide-react'
 
 import { communityApi, type GroupMeetup, type HobbyGroup, type Profile } from '../../api/communityApi'
 
-import { accent } from '../../app/theme'
-
-import { newTimeDraft, serializeTime, weekdays } from '../../utils/groups'
+import { newTimeDraft, serializeTime } from '../../utils/groups'
 
 import Dialog from '../shared/Dialog'
 
@@ -20,7 +18,7 @@ import TimeFields from './TimeFields'
 
 import { slotDay } from '../../utils/groupMeetups'
 
-import { MeetingCard } from './MeetingCard'
+import WeeklyAvailability, { ConfirmedMeetings, type MeetingListProps } from './WeeklyAvailability'
 
 type GroupMeetupsProps = {
     group: HobbyGroup
@@ -29,7 +27,7 @@ type GroupMeetupsProps = {
     onChanged: () => void
 }
 
-const GroupMeetups = ({ group, meetings, current, onChanged }: GroupMeetupsProps) => {
+const useGroupMeetups = ({ group, meetings, current, onChanged }: GroupMeetupsProps) => {
     const [editor, setEditor] = useState(false)
     const [draft, setDraft] = useState(newTimeDraft)
     const [busy, setBusy] = useState(false)
@@ -90,6 +88,94 @@ const GroupMeetups = ({ group, meetings, current, onChanged }: GroupMeetupsProps
             setBusy(false)
         }
     }
+    const confirmCancel = () => {
+        if (!cancel) return
+        void act(`groups/${group.id}/meetups/${cancel.id}/respond`, 'POST', {
+            action: 'cancel',
+            revision: cancel.revision,
+        })
+    }
+    const cardProps: Omit<MeetingListProps, 'meetings'> = {
+        group,
+        current,
+        busy,
+        uniqueLeader,
+        highestAvailability,
+        timeZone,
+        onCancel: setCancel,
+        onAction: act,
+    }
+    return {
+        editor,
+        setEditor,
+        draft,
+        setDraft,
+        busy,
+        error,
+        cancel,
+        setCancel,
+        proposed,
+        confirmed,
+        timeZone,
+        suggestTime,
+        propose,
+        confirmCancel,
+        cardProps,
+    }
+}
+
+type MeetingProposalDialogProps = {
+    draft: ReturnType<typeof newTimeDraft>
+    busy: boolean
+    error: string
+    onChange: (draft: ReturnType<typeof newTimeDraft>) => void
+    onClose: () => void
+    onSubmit: (event: FormEvent) => Promise<void>
+}
+
+const MeetingProposalDialog = (props: MeetingProposalDialogProps) => {
+    const { draft, busy, error, onChange, onClose, onSubmit } = props
+    return (
+        <Dialog title="Suggest a weekly time" onClose={onClose} busy={busy}>
+            <form onSubmit={(event) => void onSubmit(event)}>
+                <TimeFields value={draft} onChange={onChange} />
+                {error && (
+                    <Alert color="red" mt="sm">
+                        {error}
+                    </Alert>
+                )}
+                <Divider mt={24} mb={19} />
+                <Group justify="flex-end" gap={9}>
+                    <Button variant="default" disabled={busy} onClick={onClose}>
+                        Cancel
+                    </Button>
+                    <Button type="submit" loading={busy} leftSection={<Plus size={15} />}>
+                        Send proposal
+                    </Button>
+                </Group>
+            </form>
+        </Dialog>
+    )
+}
+
+const GroupMeetups = (props: GroupMeetupsProps) => {
+    const {
+        editor,
+        setEditor,
+        draft,
+        setDraft,
+        busy,
+        error,
+        cancel,
+        setCancel,
+        proposed,
+        confirmed,
+        timeZone,
+        suggestTime,
+        propose,
+        confirmCancel,
+        cardProps,
+    } = useGroupMeetups(props)
     return (
         <Box component="section" aria-label="Group meetings">
             <Group justify="space-between" gap={16} pt={18} pb={22}>
@@ -110,136 +196,17 @@ const GroupMeetups = ({ group, meetings, current, onChanged }: GroupMeetupsProps
                     {error}
                 </Alert>
             )}
-            {!!confirmed.length && (
-                <Box component="section" aria-label="Confirmed weekly times" mb={24}>
-                    <Group gap={8} mb={12}>
-                        <Title order={3} fz={14}>
-                            Confirmed weekly times
-                        </Title>
-                        <Text fz="xs" c="dimmed">
-                            {confirmed.length}
-                        </Text>
-                    </Group>
-                    <SimpleGrid cols={{ base: 1, md: 2 }} spacing={14}>
-                        {confirmed.map((meeting) => (
-                            <MeetingCard
-                                key={meeting.id}
-                                meeting={meeting}
-                                group={group}
-                                current={current}
-                                busy={busy}
-                                uniqueLeader={uniqueLeader}
-                                highestAvailability={highestAvailability}
-                                timeZone={timeZone}
-                                onCancel={setCancel}
-                                onAction={act}
-                            />
-                        ))}
-                    </SimpleGrid>
-                </Box>
-            )}
-            <Box component="section" aria-label="Proposed weekly times" mb={24}>
-                <Group justify="space-between" gap={8} mb={12}>
-                    <Title order={3} fz={14}>
-                        Proposed weekly times{' '}
-                        <Text span fz="xs" fw={400} c="dimmed">
-                            {proposed.length}
-                        </Text>
-                    </Title>
-                    {!!proposed.length && (
-                        <Text fz="xs" c="dimmed">
-                            Your availability: {proposed.filter((meeting) => meeting.isGoing).length} of{' '}
-                            {proposed.length}
-                        </Text>
-                    )}
-                </Group>
-                <Box
-                    role="region"
-                    aria-label="Weekly availability"
-                    pos="relative"
-                    tabIndex={0}
-                    maw="100%"
-                    pb={10}
-                    style={{ overflowX: 'auto', scrollbarWidth: 'thin' }}
-                >
-                    <SimpleGrid cols={7} spacing={8} miw={7 * 168}>
-                        {weekdays.map((day, index) => {
-                            const dayMeetings = proposed.filter((meeting) => slotDay(meeting) === index)
-                            return (
-                                <Stack
-                                    component="section"
-                                    key={day}
-                                    aria-label={day}
-                                    gap={10}
-                                    p={8}
-                                    bg="#edf2f5"
-                                    miw={0}
-                                    style={{ borderTop: '2px solid #d5dfe6' }}
-                                >
-                                    <Text ta="center" ff="heading" fz={13} fw={700} pt={5} pb={4}>
-                                        {day}
-                                    </Text>
-                                    <Stack gap={10} mih={176} flex={1}>
-                                        {dayMeetings.map((meeting) => (
-                                            <MeetingCard
-                                                key={meeting.id}
-                                                meeting={meeting}
-                                                group={group}
-                                                current={current}
-                                                compact
-                                                busy={busy}
-                                                uniqueLeader={uniqueLeader}
-                                                highestAvailability={highestAvailability}
-                                                timeZone={timeZone}
-                                                onCancel={setCancel}
-                                                onAction={act}
-                                            />
-                                        ))}
-                                        {!dayMeetings.length && (
-                                            <Center mih={140} fz="xs" c="dimmed">
-                                                No times
-                                            </Center>
-                                        )}
-                                    </Stack>
-                                    <Button
-                                        variant="outline"
-                                        color="blue"
-                                        c={accent}
-                                        fullWidth
-                                        h={44}
-                                        style={{ borderStyle: 'dashed' }}
-                                        title={`Suggest a weekly time for ${day}`}
-                                        aria-label={`Suggest a weekly time for ${day}`}
-                                        onClick={() => suggestTime(index)}
-                                    >
-                                        <Plus size={16} />
-                                    </Button>
-                                </Stack>
-                            )
-                        })}
-                    </SimpleGrid>
-                </Box>
-            </Box>
+            <ConfirmedMeetings meetings={confirmed} {...cardProps} />
+            <WeeklyAvailability meetings={proposed} onSuggest={suggestTime} {...cardProps} />
             {editor && (
-                <Dialog title="Suggest a weekly time" onClose={() => setEditor(false)} busy={busy}>
-                    <form onSubmit={(event) => void propose(event)}>
-                        <TimeFields value={draft} onChange={setDraft} />
-                        {error && (
-                            <Alert color="red" mt="sm">
-                                {error}
-                            </Alert>
-                        )}
-                        <Divider mt={24} mb={19} />
-                        <Group justify="flex-end" gap={9}>
-                            <Button variant="default" disabled={busy} onClick={() => setEditor(false)}>
-                                Cancel
-                            </Button>
-                            <Button type="submit" loading={busy} leftSection={<Plus size={15} />}>
-                                Send proposal
-                            </Button>
-                        </Group>
-                    </form>
-                </Dialog>
+                <MeetingProposalDialog
+                    draft={draft}
+                    busy={busy}
+                    error={error}
+                    onChange={setDraft}
+                    onClose={() => setEditor(false)}
+                    onSubmit={propose}
+                />
             )}
             {cancel && (
                 <ConfirmDialog
@@ -247,12 +214,7 @@ const GroupMeetups = ({ group, meetings, current, onChanged }: GroupMeetupsProps
                     message="This recurring time and its availability votes will be removed for the whole group."
                     busy={busy}
                     onClose={() => setCancel(null)}
-                    onConfirm={() =>
-                        void act(`groups/${group.id}/meetups/${cancel.id}/respond`, 'POST', {
-                            action: 'cancel',
-                            revision: cancel.revision,
-                        })
-                    }
+                    onConfirm={confirmCancel}
                 />
             )}
         </Box>

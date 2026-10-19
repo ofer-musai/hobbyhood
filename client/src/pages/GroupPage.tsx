@@ -1,58 +1,15 @@
-import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react'
-
-import {
-    ActionIcon,
-    Alert,
-    Anchor,
-    Box,
-    Button,
-    Center,
-    Divider,
-    Flex,
-    Group,
-    Loader,
-    Stack,
-    Text,
-    Title,
-} from '@mantine/core'
-
+import { useLayoutEffect, useRef, useState } from 'react'
+import { Alert, Box, Button, Center, Flex, Loader, Stack, Text, Title } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
-
-import { ArrowLeft, ExternalLink, MapPin, MessageCircle, Pencil, Trash2, Users, X } from 'lucide-react'
-
 import { Link, useNavigate, useParams } from 'react-router-dom'
-
-import { communityApi, type Profile } from '../api/communityApi'
-
-import { line } from '../app/theme'
-
+import { communityApi, type HobbyGroup, type Profile } from '../api/communityApi'
 import useGroupDetail from '../hooks/useGroupDetail'
-
-import GroupCover from '../components/groups/GroupCover'
-
+import GroupDetailHeader from '../components/groups/GroupDetailHeader'
 import GroupEditor from '../components/groups/GroupEditor'
-
-import GroupMembers from '../components/groups/GroupMembers'
-
-import GroupChat from '../components/groups/GroupChat'
-
+import GroupInformationPanel from '../components/groups/GroupInformationPanel'
 import ConfirmDialog from '../components/shared/ConfirmDialog'
-
-import Eyebrow from '../components/shared/Eyebrow'
-
-import IconText from '../components/shared/IconText'
-
 import { type PanelSection } from '../components/groups/GroupPanel.types'
-
-import { GroupJoinStatus } from '../components/groups/GroupJoinStatus'
-
 import { GroupMeetingContent } from '../components/groups/GroupMeetingContent'
-
-import { GroupInformationLayout, PanelSectionTitle } from '../components/groups/GroupInformationLayout'
-
-import { GroupPanelControls } from '../components/groups/GroupPanelControls'
-
-const GroupVenueMap = lazy(() => import('../components/groups/GroupVenueMap'))
 
 type GroupPageProps = {
     current: Profile
@@ -86,9 +43,28 @@ type GroupDetailPageProps = {
     onPanelCollapsedChange: (collapsed: boolean) => void
 }
 
-const GroupDetailPage = (componentProps: GroupDetailPageProps) => {
-    const { id, current, hobbies, onSessionChange, panelCollapsed, onPanelCollapsedChange } = componentProps
+type GroupConfirmation = {
+    title: string
+    message: string
+    path: string
+    leave?: boolean
+}
 
+type GroupDetailDialogsProps = {
+    group: HobbyGroup
+    current: Profile
+    hobbies: string[]
+    editing: boolean
+    confirmation: GroupConfirmation | null
+    busy: boolean
+    onCloseEditor: () => void
+    onSaved: () => void
+    onCloseConfirmation: () => void
+    onConfirm: () => void
+}
+
+const useGroupDetailPage = (props: GroupDetailPageProps) => {
+    const { id, current, onSessionChange, panelCollapsed, onPanelCollapsedChange } = props
     const navigate = useNavigate()
     const data = useGroupDetail(id, onSessionChange)
     const stacked = useMediaQuery('(max-width: 48em)') ?? false
@@ -114,12 +90,7 @@ const GroupDetailPage = (componentProps: GroupDetailPageProps) => {
     }, [panelCollapsed, stacked])
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState('')
-    const [confirmation, setConfirmation] = useState<{
-        title: string
-        message: string
-        path: string
-        leave?: boolean
-    } | null>(null)
+    const [confirmation, setConfirmation] = useState<GroupConfirmation | null>(null)
     const act = async (path: string, method = 'POST', body?: unknown) => {
         if (busy) return false
         setBusy(true)
@@ -138,6 +109,82 @@ const GroupDetailPage = (componentProps: GroupDetailPageProps) => {
             setBusy(false)
         }
     }
+    const confirmAction = () => {
+        if (!confirmation) return
+        const pending = confirmation
+        void act(pending.path, 'DELETE').then((ok) => {
+            setConfirmation(null)
+            if (ok && pending.leave) navigate('/my-groups')
+        })
+    }
+    const requestDelete = () =>
+        setConfirmation({
+            title: 'Delete this group?',
+            message: 'Members, meeting proposals, RSVPs, and chat messages will be permanently removed.',
+            path: `groups/${id}`,
+            leave: true,
+        })
+    const requestLeave = () =>
+        setConfirmation({
+            title: data.detail?.group.membershipStatus === 'pending' ? 'Withdraw your request?' : 'Leave this group?',
+            message: 'Your membership and RSVPs will be removed. You will need approval to join again.',
+            path: `groups/${id}/members/${current.id}`,
+            leave: true,
+        })
+    const requestRemove = (memberId: number, name: string) =>
+        setConfirmation({
+            title: `Remove ${name}?`,
+            message: 'They will lose access to this group and will need approval to return.',
+            path: `groups/${id}/members/${memberId}`,
+        })
+    return {
+        data,
+        stacked,
+        editing,
+        setEditing,
+        collapsed,
+        panelRef,
+        expandPanel,
+        busy,
+        error,
+        confirmation,
+        setConfirmation,
+        confirmAction,
+        requestDelete,
+        requestLeave,
+        requestRemove,
+        saveGroup: () => {
+            setEditing(false)
+            data.reload()
+        },
+        joinGroup: () => void act(`groups/${id}/join`),
+        respondToMember: (memberId: number, action: 'approve' | 'decline') =>
+            void act(`groups/${id}/members/${memberId}/respond`, 'POST', { action }),
+    }
+}
+
+const GroupDetailPage = (componentProps: GroupDetailPageProps) => {
+    const { current, hobbies, onPanelCollapsedChange } = componentProps
+    const {
+        data,
+        stacked,
+        editing,
+        setEditing,
+        collapsed,
+        panelRef,
+        expandPanel,
+        busy,
+        error,
+        confirmation,
+        setConfirmation,
+        confirmAction,
+        requestDelete,
+        requestLeave,
+        requestRemove,
+        saveGroup,
+        joinGroup,
+        respondToMember,
+    } = useGroupDetailPage(componentProps)
     if (data.error && !data.detail)
         return (
             <Stack align="center" ta="center" gap={16} py={55} role="alert">
@@ -159,136 +206,20 @@ const GroupDetailPage = (componentProps: GroupDetailPageProps) => {
             </Center>
         )
     const { group } = data.detail
-    const owner = group.membershipStatus === 'owner'
-    const member = owner || group.membershipStatus === 'member'
-    const panelId = `group-panel-${id}`
+    const member = group.membershipStatus === 'owner' || group.membershipStatus === 'member'
     return (
         <Box px={{ base: 18, sm: 28, lg: 40 }} pt={24} pb={56}>
             <Flex direction="column">
                 <Box flex={1} miw={0}>
-                    <Group justify="space-between" gap={12} mb={12}>
-                        <Button
-                            component={Link}
-                            to="/groups"
-                            variant="subtle"
-                            size="compact-sm"
-                            leftSection={<ArrowLeft size={16} />}
-                        >
-                            All groups
-                        </Button>
-                        {owner && (
-                            <Group gap={8}>
-                                <ActionIcon
-                                    variant="subtle"
-                                    color="gray"
-                                    size={44}
-                                    title="Edit group"
-                                    aria-label="Edit group"
-                                    onClick={() => setEditing(true)}
-                                >
-                                    <Pencil size={18} />
-                                </ActionIcon>
-                                <ActionIcon
-                                    variant="subtle"
-                                    color="gray"
-                                    size={44}
-                                    title="Delete group"
-                                    aria-label="Delete group"
-                                    onClick={() =>
-                                        setConfirmation({
-                                            title: 'Delete this group?',
-                                            message:
-                                                'Members, meeting proposals, RSVPs, and chat messages will be permanently removed.',
-                                            path: `groups/${id}`,
-                                            leave: true,
-                                        })
-                                    }
-                                >
-                                    <Trash2 size={18} />
-                                </ActionIcon>
-                            </Group>
-                        )}
-                    </Group>
-                    <Group
-                        component="section"
-                        align={stacked ? 'flex-start' : 'center'}
-                        gap={stacked ? 12 : 20}
-                        pb={20}
-                        wrap="nowrap"
-                        style={{ borderBottom: `1px solid ${line}` }}
-                    >
-                        <GroupCover
-                            hobby={group.hobby}
-                            name={group.name}
-                            w={stacked ? 72 : 120}
-                            h={stacked ? 72 : 112}
-                            radius={6}
-                        />
-                        <Flex
-                            flex={1}
-                            miw={0}
-                            gap={stacked ? 12 : 20}
-                            direction={stacked ? 'column' : 'row'}
-                            align={stacked ? 'flex-start' : 'center'}
-                        >
-                            <Box flex={1} miw={0}>
-                                <Eyebrow>
-                                    {group.hobby.toUpperCase()} &middot; {group.distance} KM AWAY
-                                </Eyebrow>
-                                <Title
-                                    order={1}
-                                    fz={{ base: 20, sm: 24 }}
-                                    lh={1.3}
-                                    mt={6}
-                                    mb={10}
-                                    style={{ overflowWrap: 'anywhere' }}
-                                >
-                                    {group.name}
-                                </Title>
-                                <Group gap={18} fz="xs" c="dimmed">
-                                    <IconText icon={Users} size={15}>
-                                        {group.memberCount} {group.memberCount === 1 ? 'member' : 'members'}
-                                    </IconText>
-                                    <IconText icon={MapPin} size={15}>
-                                        {group.location}
-                                    </IconText>
-                                </Group>
-                            </Box>
-                            <Stack
-                                gap={8}
-                                align={stacked ? 'flex-start' : 'flex-end'}
-                                style={{ alignSelf: 'flex-start' }}
-                            >
-                                {!owner && group.membershipStatus !== 'none' && (
-                                    <Button
-                                        variant="default"
-                                        size="compact-xs"
-                                        disabled={busy}
-                                        leftSection={<X size={13} />}
-                                        onClick={() =>
-                                            setConfirmation({
-                                                title:
-                                                    group.membershipStatus === 'pending'
-                                                        ? 'Withdraw your request?'
-                                                        : 'Leave this group?',
-                                                message:
-                                                    'Your membership and RSVPs will be removed. You will need approval to join again.',
-                                                path: `groups/${id}/members/${current.id}`,
-                                                leave: true,
-                                            })
-                                        }
-                                    >
-                                        {group.membershipStatus === 'pending' ? 'Withdraw request' : 'Leave group'}
-                                    </Button>
-                                )}
-                                <GroupJoinStatus
-                                    group={group}
-                                    busy={busy}
-                                    onJoin={() => void act(`groups/${id}/join`)}
-                                />
-                            </Stack>
-                        </Flex>
-                    </Group>
+                    <GroupDetailHeader
+                        group={group}
+                        stacked={stacked}
+                        busy={busy}
+                        onEdit={() => setEditing(true)}
+                        onDelete={requestDelete}
+                        onLeave={requestLeave}
+                        onJoin={joinGroup}
+                    />
                     {(error || data.error) && (
                         <Alert color="red" mt="sm">
                             {error || data.error}
@@ -311,105 +242,57 @@ const GroupDetailPage = (componentProps: GroupDetailPageProps) => {
                         onChanged={data.reload}
                     />
                 </Box>
-                <GroupInformationLayout stacked={stacked} collapsed={collapsed} panelRef={panelRef}>
-                    {!stacked && (
-                        <GroupPanelControls
-                            collapsed={collapsed}
-                            member={member}
-                            panelId={panelId}
-                            onExpand={expandPanel}
-                            onCollapse={() => onPanelCollapsedChange(true)}
-                        />
-                    )}
-                    <Box id={panelId} display={collapsed ? 'none' : undefined}>
-                        {member && (
-                            <>
-                                <Box component="section" aria-label="Group chat panel">
-                                    <PanelSectionTitle
-                                        section="chat"
-                                        Icon={MessageCircle}
-                                        label="Group chat"
-                                        collapsed={collapsed}
-                                        stacked={stacked}
-                                    />
-                                    <GroupChat key={id} group={group} current={current} />
-                                </Box>
-                                <Divider mt={24} mb={20} />
-                                <GroupMembers
-                                    detail={data.detail}
-                                    busy={busy}
-                                    onDecision={(memberId, action) =>
-                                        void act(`groups/${id}/members/${memberId}/respond`, 'POST', { action })
-                                    }
-                                    onRemove={(memberId, name) =>
-                                        setConfirmation({
-                                            title: `Remove ${name}?`,
-                                            message:
-                                                'They will lose access to this group and will need approval to return.',
-                                            path: `groups/${id}/members/${memberId}`,
-                                        })
-                                    }
-                                />
-                                <Divider mt={24} mb={20} />
-                            </>
-                        )}
-                        <Box component="section" miw={0}>
-                            <PanelSectionTitle
-                                section="location"
-                                Icon={MapPin}
-                                label="Meeting location"
-                                collapsed={collapsed}
-                                stacked={stacked}
-                            />
-                            <IconText
-                                icon={MapPin}
-                                size={16}
-                                align="flex-start"
-                                fz="xs"
-                                lh={1.7}
-                                c="dimmed"
-                                mb={16}
-                                style={{ overflowWrap: 'anywhere' }}
-                            >
-                                {group.location}
-                            </IconText>
-                            <Suspense
-                                fallback={
-                                    <Center h={200}>
-                                        <Loader size="sm" />
-                                    </Center>
-                                }
-                            >
-                                <GroupVenueMap group={group} />
-                            </Suspense>
-                            <Anchor
-                                href={`https://www.openstreetmap.org/?mlat=${group.latitude}&mlon=${group.longitude}#map=16/${group.latitude}/${group.longitude}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                fz="sm"
-                                fw={600}
-                                display="inline-block"
-                                mt={10}
-                                mb={30}
-                            >
-                                <IconText icon={ExternalLink} size={13}>
-                                    Open map
-                                </IconText>
-                            </Anchor>
-                        </Box>
-                    </Box>
-                </GroupInformationLayout>
+                <GroupInformationPanel
+                    detail={data.detail}
+                    current={current}
+                    stacked={stacked}
+                    collapsed={collapsed}
+                    panelRef={panelRef}
+                    busy={busy}
+                    onExpand={expandPanel}
+                    onCollapse={() => onPanelCollapsedChange(true)}
+                    onDecision={respondToMember}
+                    onRemove={requestRemove}
+                />
             </Flex>
+            <GroupDetailDialogs
+                group={group}
+                current={current}
+                hobbies={hobbies}
+                editing={editing}
+                confirmation={confirmation}
+                busy={busy}
+                onCloseEditor={() => setEditing(false)}
+                onSaved={saveGroup}
+                onCloseConfirmation={() => setConfirmation(null)}
+                onConfirm={confirmAction}
+            />
+        </Box>
+    )
+}
+
+const GroupDetailDialogs = (props: GroupDetailDialogsProps) => {
+    const {
+        group,
+        current,
+        hobbies,
+        editing,
+        confirmation,
+        busy,
+        onCloseEditor,
+        onSaved,
+        onCloseConfirmation,
+        onConfirm,
+    } = props
+    return (
+        <>
             {editing && (
                 <GroupEditor
                     current={current}
                     hobbies={hobbies}
                     existing={group}
-                    onClose={() => setEditing(false)}
-                    onSaved={() => {
-                        setEditing(false)
-                        data.reload()
-                    }}
+                    onClose={onCloseEditor}
+                    onSaved={onSaved}
                 />
             )}
             {confirmation && (
@@ -417,19 +300,11 @@ const GroupDetailPage = (componentProps: GroupDetailPageProps) => {
                     title={confirmation.title}
                     message={confirmation.message}
                     busy={busy}
-                    onClose={() => setConfirmation(null)}
-                    onConfirm={() => {
-                        const pending = confirmation
-                        void act(pending.path, 'DELETE').then((ok) => {
-                            if (ok) {
-                                setConfirmation(null)
-                                if (pending.leave) navigate('/my-groups')
-                            } else setConfirmation(null)
-                        })
-                    }}
+                    onClose={onCloseConfirmation}
+                    onConfirm={onConfirm}
                 />
             )}
-        </Box>
+        </>
     )
 }
 

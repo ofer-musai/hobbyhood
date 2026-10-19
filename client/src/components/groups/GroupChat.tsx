@@ -21,7 +21,7 @@ function mergeMessages(before: ChatMessage[], incoming: ChatMessage[]) {
 
 type GroupChatProps = { group: HobbyGroup; current: Profile }
 
-const GroupChat = ({ group, current }: GroupChatProps) => {
+const useGroupChat = (group: HobbyGroup) => {
     const [messages, setMessages] = useState<ChatMessage[]>([])
     const [hasOlder, setHasOlder] = useState(false)
     const [loadingOlder, setLoadingOlder] = useState(false)
@@ -144,6 +144,145 @@ const GroupChat = ({ group, current }: GroupChatProps) => {
             setBusy(false)
         }
     }
+    const trackScroll = () => {
+        if (feed.current)
+            following.current = feed.current.scrollHeight - feed.current.scrollTop - feed.current.clientHeight < 80
+    }
+    return {
+        messages,
+        hasOlder,
+        loadingOlder,
+        loading,
+        text,
+        setText,
+        busy,
+        error,
+        deleting,
+        setDeleting,
+        feed,
+        older,
+        send,
+        remove,
+        trackScroll,
+    }
+}
+
+type ChatMessageItemProps = {
+    message: ChatMessage
+    own: boolean
+    canDelete: boolean
+    busy: boolean
+    onDelete: (message: ChatMessage) => void
+}
+
+const ChatMessageItem = ({ message, own, canDelete, busy, onDelete }: ChatMessageItemProps) => {
+    return (
+        <Group component="article" gap={11} wrap="nowrap" align="flex-start" miw={0}>
+            <Avatar profile={message.author} size={32} />
+            <Box flex={1} miw={0} pl={own ? 10 : 0} style={own ? { borderLeft: '2px solid #d1e4d7' } : undefined}>
+                <Group gap={8} mih={22}>
+                    <Text fz={12} fw={700}>
+                        {message.author.name}
+                    </Text>
+                    <Text component="time" fz={9} c="dimmed" dateTime={message.createdAtUtc}>
+                        {new Intl.DateTimeFormat(undefined, {
+                            month: 'short',
+                            day: 'numeric',
+                            hour: 'numeric',
+                            minute: '2-digit',
+                        }).format(new Date(message.createdAtUtc))}
+                    </Text>
+                    {canDelete && (
+                        <ActionIcon
+                            ml="auto"
+                            size="sm"
+                            variant="subtle"
+                            color="gray"
+                            title="Delete message"
+                            aria-label={`Delete message ${message.id}`}
+                            disabled={busy}
+                            onClick={() => onDelete(message)}
+                        >
+                            <Trash2 size={13} />
+                        </ActionIcon>
+                    )}
+                </Group>
+                <Text fz={13} lh={1.75} mt={3} c="dimmed" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                    {message.text}
+                </Text>
+            </Box>
+        </Group>
+    )
+}
+
+type ChatComposerProps = {
+    text: string
+    busy: boolean
+    onChange: (text: string) => void
+    onSend: (event: FormEvent) => Promise<void>
+}
+
+const ChatComposer = ({ text, busy, onChange, onSend }: ChatComposerProps) => {
+    return (
+        <Group
+            component="form"
+            gap={12}
+            align="flex-end"
+            wrap="nowrap"
+            pt={18}
+            style={{ borderTop: `1px solid ${line}` }}
+            onSubmit={(event) => void onSend(event)}
+        >
+            <Textarea
+                flex={1}
+                miw={0}
+                aria-label="Message the group"
+                placeholder="Message the group..."
+                autosize
+                minRows={2}
+                maxRows={6}
+                maxLength={2000}
+                value={text}
+                onChange={(event) => onChange(event.target.value)}
+                onKeyDown={(event) => {
+                    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                        event.preventDefault()
+                        event.currentTarget.form?.requestSubmit()
+                    }
+                }}
+            />
+            <ActionIcon
+                type="submit"
+                size={42}
+                title="Send message"
+                aria-label="Send message"
+                loading={busy}
+                disabled={!text.trim()}
+            >
+                <Send size={18} />
+            </ActionIcon>
+        </Group>
+    )
+}
+
+const GroupChat = ({ group, current }: GroupChatProps) => {
+    const {
+        messages,
+        hasOlder,
+        loadingOlder,
+        loading,
+        text,
+        setText,
+        busy,
+        error,
+        deleting,
+        setDeleting,
+        feed,
+        older,
+        send,
+        remove,
+        trackScroll,
+    } = useGroupChat(group)
     return (
         <Stack component="section" aria-label="Group chat" gap={0} pt={16} miw={0}>
             {error && <Alert color="red">{error}</Alert>}
@@ -157,11 +296,7 @@ const GroupChat = ({ group, current }: GroupChatProps) => {
                 pt={15}
                 pb={20}
                 style={{ overflowY: 'auto', overscrollBehavior: 'contain', scrollbarWidth: 'thin' }}
-                onScroll={() => {
-                    if (feed.current)
-                        following.current =
-                            feed.current.scrollHeight - feed.current.scrollTop - feed.current.clientHeight < 80
-                }}
+                onScroll={trackScroll}
             >
                 {hasOlder && (
                     <Button
@@ -187,96 +322,18 @@ const GroupChat = ({ group, current }: GroupChatProps) => {
                         </Title>
                     </Stack>
                 )}
-                {messages.map((message) => {
-                    const own = message.author.id === current.id
-                    return (
-                        <Group component="article" key={message.id} gap={11} wrap="nowrap" align="flex-start" miw={0}>
-                            <Avatar profile={message.author} size={32} />
-                            <Box
-                                flex={1}
-                                miw={0}
-                                pl={own ? 10 : 0}
-                                style={own ? { borderLeft: '2px solid #d1e4d7' } : undefined}
-                            >
-                                <Group gap={8} mih={22}>
-                                    <Text fz={12} fw={700}>
-                                        {message.author.name}
-                                    </Text>
-                                    <Text component="time" fz={9} c="dimmed" dateTime={message.createdAtUtc}>
-                                        {new Intl.DateTimeFormat(undefined, {
-                                            month: 'short',
-                                            day: 'numeric',
-                                            hour: 'numeric',
-                                            minute: '2-digit',
-                                        }).format(new Date(message.createdAtUtc))}
-                                    </Text>
-                                    {(own || group.membershipStatus === 'owner') && (
-                                        <ActionIcon
-                                            ml="auto"
-                                            size="sm"
-                                            variant="subtle"
-                                            color="gray"
-                                            title="Delete message"
-                                            aria-label={`Delete message ${message.id}`}
-                                            disabled={busy}
-                                            onClick={() => setDeleting(message)}
-                                        >
-                                            <Trash2 size={13} />
-                                        </ActionIcon>
-                                    )}
-                                </Group>
-                                <Text
-                                    fz={13}
-                                    lh={1.75}
-                                    mt={3}
-                                    c="dimmed"
-                                    style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
-                                >
-                                    {message.text}
-                                </Text>
-                            </Box>
-                        </Group>
-                    )
-                })}
+                {messages.map((message) => (
+                    <ChatMessageItem
+                        key={message.id}
+                        message={message}
+                        own={message.author.id === current.id}
+                        canDelete={message.author.id === current.id || group.membershipStatus === 'owner'}
+                        busy={busy}
+                        onDelete={setDeleting}
+                    />
+                ))}
             </Stack>
-            <Group
-                component="form"
-                gap={12}
-                align="flex-end"
-                wrap="nowrap"
-                pt={18}
-                style={{ borderTop: `1px solid ${line}` }}
-                onSubmit={(event) => void send(event)}
-            >
-                <Textarea
-                    flex={1}
-                    miw={0}
-                    aria-label="Message the group"
-                    placeholder="Message the group..."
-                    autosize
-                    minRows={2}
-                    maxRows={6}
-                    maxLength={2000}
-                    value={text}
-                    onChange={(event) => setText(event.target.value)}
-                    onKeyDown={(event) => {
-                        if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                            event.preventDefault()
-                            event.currentTarget.form?.requestSubmit()
-                        }
-                    }}
-                />
-                <ActionIcon
-                    type="submit"
-                    size={42}
-                    title="Send message"
-                    aria-label="Send message"
-                    loading={busy}
-                    disabled={!text.trim()}
-                >
-                    <Send size={18} />
-                </ActionIcon>
-            </Group>
+            <ChatComposer text={text} busy={busy} onChange={setText} onSend={send} />
             {deleting && (
                 <ConfirmDialog
                     title="Delete this message?"
