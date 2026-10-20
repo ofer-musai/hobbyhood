@@ -21,5 +21,43 @@ public class ProfileRequest
 public class RegisterRequest : ProfileRequest
 {
     [Required, EmailAddress, MaxLength(254)] public string Email { get; set; } = "";
-    [Required, MinLength(10), MaxLength(128)] public string Password { get; set; } = "";
+    [Required, MinLength(12), MaxLength(128)] public string Password { get; set; } = "";
+}
+
+public class EmailRequest
+{
+    [Required, EmailAddress, MaxLength(254)] public string Email { get; set; } = "";
+}
+
+public class VerifyEmailRequest : EmailRequest
+{
+    [Required, MaxLength(4096)] public string Token { get; set; } = "";
+}
+
+public class ResetPasswordRequest : VerifyEmailRequest
+{
+    [Required, MinLength(12), MaxLength(128)] public string NewPassword { get; set; } = "";
+}
+
+public class ChangePasswordRequest
+{
+    [Required, MaxLength(128)] public string CurrentPassword { get; set; } = "";
+    [Required, MinLength(12), MaxLength(128)] public string NewPassword { get; set; } = "";
+}
+
+public class DeleteAccountRequest
+{
+    [Required, MaxLength(128)] public string Password { get; set; } = "";
+}
+
+public class ReportRequest
+{
+    [Range(1, int.MaxValue)] public int? GroupId { get; set; }
+    [Range(1, int.MaxValue)] public int? ProfileId { get; set; }
+    [Required, MinLength(10), MaxLength(1000)] public string Reason { get; set; } = "";
+}
+
+public class SuspendAccountRequest
+{
+    public required bool Suspended { get; set; }
 }

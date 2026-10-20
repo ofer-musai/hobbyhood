@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { ActionIcon, Box, Button, Group, Stack, Text, Title } from '@mantine/core'
 import { Check, Trash2, Users, X } from 'lucide-react'
-import type { GroupDetail, Profile } from '../../api/communityApi'
+import type { GroupDetail, PublicProfile } from '../../api/communityApi'
 import { line } from '../../app/theme'
 import Avatar from '../shared/Avatar'
 
@@ -13,7 +13,7 @@ interface GroupMembersProps {
 }
 
 type MemberRowProps = {
-    profile: Profile
+    profile: PublicProfile
     children?: ReactNode
     label?: string
 }

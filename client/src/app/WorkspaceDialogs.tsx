@@ -14,6 +14,7 @@ type WorkspaceDialogsProps = {
     onCloseProfile: () => void
     onProfileSaved: (profile: Profile) => void
     onLogout: () => void
+    onAccountEnded: () => void
     onCloseCreate: () => void
     onGroupSaved: (id: number) => void
     onCloseHelp: () => void
@@ -31,6 +32,7 @@ const WorkspaceDialogs = (props: WorkspaceDialogsProps) => {
         onCloseProfile,
         onProfileSaved,
         onLogout,
+        onAccountEnded,
         onCloseCreate,
         onGroupSaved,
         onCloseHelp,
@@ -45,6 +47,7 @@ const WorkspaceDialogs = (props: WorkspaceDialogsProps) => {
                     onClose={onCloseProfile}
                     onSaved={onProfileSaved}
                     onLogout={onLogout}
+                    onAccountEnded={onAccountEnded}
                 />
             )}
             {creating && (

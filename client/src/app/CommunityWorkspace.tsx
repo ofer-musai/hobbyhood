@@ -84,6 +84,10 @@ const useCommunityWorkspace = ({ onSessionChange }: WorkspaceOptions) => {
                 setToast('Profile updated.')
             },
             onLogout: () => void logout(),
+            onAccountEnded: () => {
+                onSessionChange(null)
+                navigate('/groups', { replace: true })
+            },
             onCloseCreate: () => setCreating(false),
             onGroupSaved: (id: number) => {
                 setCreating(false)

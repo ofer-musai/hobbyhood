@@ -1,13 +1,17 @@
-export interface Profile {
+export interface PublicProfile {
     id: number
     name: string
-    email?: string
     bio: string
     location: string
-    latitude: number
-    longitude: number
     avatar: string
     hobbies: string[]
+}
+
+export interface Profile extends PublicProfile {
+    email: string
+    latitude: number
+    longitude: number
+    isAdministrator: boolean
 }
 
 export interface ProfileInput {
@@ -35,7 +39,7 @@ export interface HobbyGroup {
     location: string
     latitude: number
     longitude: number
-    owner: Profile
+    owner: PublicProfile
     memberCount: number
     membershipStatus: 'none' | 'pending' | 'member' | 'owner'
     distance: number
@@ -44,12 +48,12 @@ export interface HobbyGroup {
 
 export interface GroupDetail {
     group: HobbyGroup
-    members: Profile[]
-    requests: Profile[]
+    members: PublicProfile[]
+    requests: PublicProfile[]
 }
 
 export interface GroupMeetup extends GroupTime {
-    proposedBy: Profile
+    proposedBy: PublicProfile
     notes: string
     revision: number
     goingCount: number
@@ -58,7 +62,7 @@ export interface GroupMeetup extends GroupTime {
 
 export interface ChatMessage {
     id: number
-    author: Profile
+    author: PublicProfile
     text: string
     createdAtUtc: string
 }
@@ -76,7 +80,11 @@ export class ApiError extends Error {
     }
 }
 
-export async function communityApi<T>(path: string, options: RequestInit = {}): Promise<T> {
+export async function communityApi<T>(
+    path: string,
+    options: RequestInit = {},
+    onResponse?: (response: Response) => void,
+): Promise<T> {
     const response = await fetch(`/api/community/${path}`, {
         ...options,
         credentials: 'same-origin',
@@ -90,6 +98,8 @@ export async function communityApi<T>(path: string, options: RequestInit = {}): 
         const body = await response.json().catch(() => ({}))
         throw new ApiError(
             body.message ??
+                body.detail ??
+                body.title ??
                 (response.status === 429
                     ? 'Too many attempts. Please try again in a minute.'
                     : response.status === 401
@@ -98,7 +108,43 @@ export async function communityApi<T>(path: string, options: RequestInit = {}): 
             response.status,
         )
     }
+    onResponse?.(response)
     return response.status === 204 ? (undefined as T) : response.json()
+}
+
+export async function communityPages<T>(path: string, options: RequestInit = {}): Promise<T[]> {
+    const items: T[] = []
+    let hasMore = true
+    for (let page = 1; hasMore; page++) {
+        const separator = path.includes('?') ? '&' : '?'
+        const result = await communityApi<T[]>(`${path}${separator}page=${page}&pageSize=100`, options, (response) => {
+            hasMore = response.headers.get('X-Has-More') === 'true'
+        })
+        items.push(...result)
+    }
+    return items
+}
+
+export async function groupDetailPages(id: number, options: RequestInit = {}): Promise<GroupDetail> {
+    let detail: GroupDetail | undefined
+    let hasMore = true
+    for (let page = 1; hasMore; page++) {
+        const result = await communityApi<GroupDetail>(
+            `groups/${id}?page=${page}&pageSize=100`,
+            options,
+            (response) => {
+                hasMore = response.headers.get('X-Has-More') === 'true'
+            },
+        )
+        if (!detail) detail = result
+        else {
+            detail.members.push(...result.members)
+            detail.requests.push(...result.requests)
+        }
+    }
+    if (!detail) throw new Error('Unable to load this group.')
+    detail.members.sort((first, second) => first.name.localeCompare(second.name))
+    return detail
 }
 
 export const defaultHobbies = [

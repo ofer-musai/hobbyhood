@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useState } from 'react'
-import { ApiError, communityApi, type HobbyGroup, type Profile } from '../api/communityApi'
+import { ApiError, communityPages, type HobbyGroup, type Profile } from '../api/communityApi'
 import { startPolling } from '../utils/polling'
 
 export default function useGroups(
@@ -26,7 +26,7 @@ export default function useGroups(
                 radius: String(radius),
                 sort,
             })
-            return communityApi<HobbyGroup[]>(mine ? 'groups/mine' : `groups?${query}`, {
+            return communityPages<HobbyGroup>(mine ? 'groups/mine' : `groups?${query}`, {
                 signal,
             })
                 .then((result) => {

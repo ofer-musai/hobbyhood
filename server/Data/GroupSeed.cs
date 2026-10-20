@@ -21,7 +21,7 @@ public static class GroupSeed
         foreach (var (name, email, hobby, photo) in samples)
         {
             if (await db.Profiles.AnyAsync(profile => profile.Email == email)) continue;
-            var profile = new CommunityProfile { Name = name, Email = email, Bio = "Good company and a little time outdoors.", Location = "Florentin, Tel Aviv",
+            var profile = new CommunityProfile { Name = name, Email = email, EmailConfirmed = true, Bio = "Good company and a little time outdoors.", Location = "Florentin, Tel Aviv",
                 Latitude = 32.0567, Longitude = 34.77, Hobbies = [hobby, "Coffee"],
                 Avatar = photo.Length == 0 ? "" : $"https://images.unsplash.com/{photo}?auto=format&fit=crop&w=160&h=160&q=80" };
             profile.PasswordHash = new PasswordHasher<CommunityProfile>().HashPassword(profile, email.EndsWith("@hobbyhood.demo") ? "Hobbyhood123!" : Guid.NewGuid().ToString("N"));

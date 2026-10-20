@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react'
-import { ApiError, communityApi, type GroupDetail, type GroupMeetup, type Profile } from '../api/communityApi'
+import {
+    ApiError,
+    communityPages,
+    groupDetailPages,
+    type GroupDetail,
+    type GroupMeetup,
+    type Profile,
+} from '../api/communityApi'
 import { startPolling } from '../utils/polling'
 
 export default function useGroupDetail(id: number, onSessionChange: (profile: Profile | null) => void) {
@@ -10,18 +17,18 @@ export default function useGroupDetail(id: number, onSessionChange: (profile: Pr
     useEffect(() => {
         const refresh = async (signal: AbortSignal) => {
             try {
-                const result = await communityApi<GroupDetail>(`groups/${id}`, {
+                const result = await groupDetailPages(id, {
                     signal,
                 })
                 const times =
                     result.group.membershipStatus === 'member' || result.group.membershipStatus === 'owner'
-                        ? await communityApi<GroupMeetup[]>(`groups/${id}/meetups`, {
+                        ? await communityPages<GroupMeetup>(`groups/${id}/meetups`, {
                               signal,
                           })
                         : []
                 if (!signal.aborted) {
                     setDetail(result)
-                    setMeetups(times)
+                    setMeetups(times.sort((first, second) => first.startsAtUtc.localeCompare(second.startsAtUtc)))
                     setError('')
                 }
             } catch (error) {

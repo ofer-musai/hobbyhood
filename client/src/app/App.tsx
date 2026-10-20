@@ -3,9 +3,20 @@ import useSession from '../hooks/useSession'
 import AuthPage from '../pages/AuthPage'
 import Brand from '../components/shared/Brand'
 import CommunityWorkspace from './CommunityWorkspace'
+import AccountActionPage from '../pages/AccountActionPage'
 
 const App = () => {
     const session = useSession()
+    const query = new URLSearchParams(window.location.search)
+    const accountAction = query.get('accountAction')
+    if (accountAction === 'verify' || accountAction === 'reset')
+        return (
+            <AccountActionPage
+                action={accountAction}
+                email={query.get('email') ?? ''}
+                token={query.get('token') ?? ''}
+            />
+        )
     if (session.initializing)
         return (
             <Center mih="70dvh">

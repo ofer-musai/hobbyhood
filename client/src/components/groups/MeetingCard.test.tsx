@@ -6,7 +6,7 @@ import { emptyProfile, type GroupMeetup, type HobbyGroup, type Profile } from '.
 import { meetingPresentation } from '../../utils/groupMeetups'
 import { MeetingCard } from './MeetingCard'
 
-const current: Profile = { ...emptyProfile, id: 1, avatar: '' }
+const current: Profile = { ...emptyProfile, id: 1, avatar: '', email: 'member@example.test', isAdministrator: false }
 const group: HobbyGroup = {
     id: 1,
     name: 'Test group',

@@ -13,12 +13,14 @@ X-Community-Request: 1
 
 Use a same-origin client/proxy and include cookies. Development Swagger is at `http://localhost:5000/swagger`; its try-it-out UI does not automatically add this header. Authentication routes share 20 attempts/IP/minute. Chat sends have a separate 60 messages/user/minute limit.
 
+Expected domain conflicts return HTTP 409 with a `message` when available. EF optimistic-concurrency failures also return 409 with `{ "message": "This data changed or is no longer available. Refresh and try again." }`; refresh the affected data before deciding whether to retry. Unexpected database failures remain server errors, not duplicate-account or concurrency responses.
+
 ## Accounts
 
 | Method | Route       | Access           | Success                    |
 | ------ | ----------- | ---------------- | -------------------------- |
 | GET    | `/hobbies`  | Public           | 200, string array          |
-| POST   | `/register` | Public           | 200, own profile + cookie  |
+| POST   | `/register` | Public           | 202 verification pending; 200 profile + cookie only when confirmation disabled |
 | POST   | `/login`    | Public           | 200, own profile + cookie  |
 | POST   | `/demo`     | Development only | 200, Alex profile + cookie |
 | GET    | `/me`       | Signed in        | 200, own profile           |
@@ -40,11 +42,32 @@ Registration body:
 }
 ```
 
-Name and location are nonblank, max 80/120 characters. Email is valid, max 254, normalized to lowercase. Password is 10-128 characters. Bio max 500. Coordinates are finite and within latitude -90..90, longitude -180..180. Hobbies require 1-8 exact catalog names; duplicates are removed. Duplicate email returns 409.
+Name and location are nonblank, max 80/120 characters. Email is valid, max 254, normalized to lowercase. New passwords are 12-128 characters and checked against the configured local compromised-password hash corpus. Existing shorter passwords remain usable until changed. Bio max 500. Coordinates are finite and within latitude -90..90, longitude -180..180. Hobbies require 1-8 exact catalog names; duplicates are removed. With email confirmation required, registration returns a generic 202 message for new and existing email addresses, and new accounts cannot sign in until verified. Development explicitly disables confirmation by default and retains the 200 profile + cookie response and duplicate-email 409. Other database write failures are not reported as duplicate emails.
 
 Login accepts `{ "email": "alex@hobbyhood.demo", "password": "Hobbyhood123!" }`; invalid credentials return 401. Demo returns 404 outside Development. Logout clears the cookie. `PUT /me` takes the registration profile fields, not email/password; it cannot change avatar.
 
-Own profile fields: `id`, `name`, `email`, `bio`, `location`, `latitude`, `longitude`, `avatar`, `hobbies`. Public profile is the same without email and with rounded coordinates. Password hashes are never returned. Blank avatar uses UI initials.
+Own profile fields: `id`, `name`, `email`, `bio`, `location`, `latitude`, `longitude`, `avatar`, `hobbies`, `isAdministrator`. Public profiles exclude email, administrator state, latitude, and longitude entirely. Password hashes and security stamps are never returned. Blank avatar uses UI initials. Location text is public: use a neighborhood, not a home address.
+
+### Account lifecycle and safety
+
+| Method | Route | Behavior |
+| --- | --- | --- |
+| POST | `/verification-email` | `{ email }`; generic 202; send verification when eligible |
+| POST | `/verify-email` | `{ email, token }`; verify email, consume token, 200 message |
+| POST | `/forgot-password` | `{ email }`; generic 202; send recovery when eligible |
+| POST | `/reset-password` | `{ email, token, newPassword }`; 200 message, revoke all sessions |
+| POST | `/change-password` | Signed in; `{ currentPassword, newPassword }`; revoke all sessions, 200 |
+| POST | `/revoke-sessions` | Signed in; revoke all sessions, 204 |
+| GET | `/me/export` | Signed in; streamed JSON export of own data, no credentials |
+| DELETE | `/me` | Signed in; `{ password }`; delete account and dependent user content, 204 |
+| POST | `/reports` | Signed in; `{ groupId, reason }` or `{ profileId, reason }`; max five/day, reason 10-1000 characters |
+| GET | `/admin/reports?afterId=0` | Administrator only; next 50 unresolved reports ordered by ID |
+| POST | `/admin/reports/{id}/resolve` | Administrator only; 204 |
+| POST | `/admin/profiles/{id}/suspend` | Administrator only; `{ suspended }`; revoke affected sessions, 204 |
+
+Email tokens expire after one hour. Successful verification/reset consumes the token through verification state/security-stamp rotation. Login lockout applies after five failed passwords for 15 minutes. Cookies have a fixed seven-day ticket lifetime and are revalidated against account state/security stamp on every request. Production cookies are Secure, HttpOnly, SameSite=Strict. Password recovery and suspension invalidate old sessions; restoring an account requires signing in again.
+
+Deletion also removes owned groups, authored proposals/messages, memberships, votes, and reports submitted by the account. Other users' reports referencing the deleted profile retain their text with a null profile reference. Backups expire independently under the operator's retention policy.
 
 The catalog is Hiking, Photography, Coffee, Cycling, Running, Yoga, Cooking, Music, Art, Board games, Surfing, Reading.
 
@@ -68,7 +91,9 @@ The catalog is Hiking, Photography, Coffee, Cycling, Running, Yoga, Cooking, Mus
 | `radius` | 25          | Inclusive 1-100 km.                                             |
 | `sort`   | recommended | `distance` for nearest; otherwise interest match then distance. |
 
-No shared hobby is required. Distances round to one decimal before filtering. Discovery excludes groups owned by the current user and has no pagination. Mine ignores distance and returns owned/approved/pending groups.
+No shared hobby is required. Distances round to one decimal before filtering. Discovery excludes groups owned by the current user. Mine ignores distance and returns owned/approved/pending groups. Discovery, Mine, detail rosters, and meeting lists accept `page` (1-based) and `pageSize` (1-100, default 100). HTTP bodies preserve their prior shapes; `X-Has-More: true` indicates another page. Clients must continue loading pages, not assume a single page is complete. The supplied client follows continuation headers.
+
+Discovery filtering, sorting, and page selection run in SQL. Search text is bounded and sort values validated. Limits are 50 owned groups/account, 100 pending joins/account, 100 active meeting times/group, and 10,000 stored chat messages/group. Hitting a quota returns an explicit domain error; messages are not silently discarded to enforce retention.
 
 The Discover UI's multi-select is separate from the optional API `hobby` parameter: the client requests search/radius/sort results without that parameter, then retains groups matching any checked hobby. Profile hobbies are checked by default; Select all checks the full catalog, Clear produces no matches, and My hobbies restores the profile selection. The same subset drives the list, result count, and map. These are client presentation rules, not additional API query parameters.
 

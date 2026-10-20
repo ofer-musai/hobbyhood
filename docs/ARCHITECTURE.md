@@ -96,7 +96,7 @@ erDiagram
 
 Deleting a group cascades to memberships, meetings, RSVPs, and messages, not profiles. Profile foreign keys restrict deletion. Revision is an EF concurrency token. UTC conversion restores the DateTime kind after SQLite reads.
 
-The targeted upgrade backs up the legacy database before transactionally creating the new tables and dropping Connections/Meetups. Profiles are unchanged. See [upgrade and rollback](SETUP.md). Future changes need an explicit evolution strategy; do not reset the database.
+Versioned SQLite migrations back up an existing database before transactionally evolving the schema, including the legacy Connections/Meetups removal. Original profile fields are preserved; Identity state is added for confirmation, lockout, security stamps, suspension, and administrator access. Reports reference their reporter and optional group/subject. Development migrates automatically; Production only validates. See [database operations](DATABASE_OPERATIONS.md); do not reset the database.
 
 ## Rules
 
@@ -104,7 +104,7 @@ The targeted upgrade backs up the legacy database before transactionally creatin
 
 Server search excludes groups owned by the viewer, calculates Haversine distance with Earth radius 6,371 km, rounds to one decimal before radius filtering, and matches name/description/hobby/venue case-insensitively. Its optional single-hobby query uses exact catalog names. Recommended order favors a hobby in the viewer's profile, then distance; distance order uses only proximity. Shared hobbies are not required by the API.
 
-Discover's checkbox multi-select is client-side over the complete search result. Selection initially follows profile hobbies; explicit checkbox changes replace that selection until My hobbies resets it to the profile. Matching any selected hobby includes a group; an empty selection includes none. List, result count, and map consume this same filtered array. Radius defaults to 25 km with a 1-100 km slider. My Groups includes owner/member/pending relationships irrespective of radius or hobby selection. Discovery filters owner, hobby, and a radius bounding box in SQL, then applies exact distance and text search in memory; there is no discovery pagination.
+Discover's checkbox multi-select is client-side over loaded search pages. Selection initially follows profile hobbies; explicit checkbox changes replace that selection until My hobbies resets it to the profile. Matching any selected hobby includes a group; an empty selection includes none. List, result count, and map consume this same filtered array. Radius defaults to 25 km with a 1-100 km slider. My Groups includes owner/member/pending relationships irrespective of radius or hobby selection. Discovery filtering, distance/text matching, sorting, and pagination run in SQL. Lists, rosters, and meetings accept bounded pages with `X-Has-More`; the client loads successive pages. Discovery summaries do not load complete member/meeting collections.
 
 ### Membership
 
@@ -131,16 +131,17 @@ Messages are nonblank, trimmed, and at most 2,000 characters. Only approved memb
 
 ## Security and Operations
 
-- ASP.NET `PasswordHasher` stores password hashes, never plaintext.
-- HTTP-only `hobbyhood.session`, SameSite Strict, seven-day ticket lifetime; persistent browser-close sessions are not explicitly enabled.
-- Authentication required except catalog/login/register/Development demo.
+- ASP.NET Core Identity uses a custom store over profiles; existing password hashes remain compatible and can be rehashed after verification.
+- HTTP-only `hobbyhood.session`, SameSite Strict, fixed seven-day ticket lifetime, Secure in Production; account/security-stamp state is checked on every request.
+- Authentication required except catalog/login/register/recovery/verification/Development demo and minimal health endpoints.
 - All community mutations require `X-Community-Request: 1`; no CORS policy is enabled.
 - Authentication attempts share 20/IP/minute; chat sends allow 60/authenticated user/minute. Authentication precedes rate limiting.
-- Public profiles omit email/hash and round coordinates to three decimals; own profile includes email/exact coordinates.
-- Group venues and exact venue coordinates are visible to signed-in nonmembers. Public profile precision reduction is not an anonymity guarantee.
-- Production needs same-origin HTTPS routing, trusted proxy configuration, durable database/data-protection keys, and restricted backups.
+- Per-account login lockout, global read/write limits, request-body bounds, and domain quotas supplement endpoint rate limits.
+- Public profiles omit email, credentials, administrator state, and personal coordinates entirely; own profile includes email/exact coordinates.
+- Group venues and exact venue coordinates are visible to signed-in nonmembers. Public text fields are not an anonymity guarantee.
+- Production validates explicit HTTPS/proxy, SMTP, password-denylist, durable-storage/key configuration; hosting must provide encryption, restricted backups, and operational monitoring.
 
-No password recovery, email verification, push delivery, global account moderation, ownership transfer, or calendar synchronization is implemented. Owner message deletion is local group moderation, not a platform-wide moderation system.
+Email verification, password recovery/change, session revocation, export/deletion, reports, administrator suspension/restoration, health endpoints, JSON logs and optional OTLP telemetry are implemented. SMTP delivery is synchronous and requires a selected provider. Push delivery, ownership transfer, and calendar synchronization remain unimplemented.
 
 ## Tests
 

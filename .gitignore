@@ -5,6 +5,14 @@
 
 # dotenv files
 .env
+.env.*
+*.db
+*.db-*
+*.db.*.bak*
+outbox/
+data-protection-keys/
+password-denylist.txt
+artifacts/
 *.db.before-groups-*.bak
 *.db.before-groups-*.bak-*
 

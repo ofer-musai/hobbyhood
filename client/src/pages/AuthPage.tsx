@@ -6,6 +6,7 @@ import AuthFields from '../components/auth/AuthFields'
 import Brand from '../components/shared/Brand'
 import Eyebrow from '../components/shared/Eyebrow'
 import IconText from '../components/shared/IconText'
+import AccountRecovery from '../components/auth/AccountRecovery'
 
 type AuthPageProps = { onLogin: (profile: Profile) => void }
 
@@ -18,18 +19,23 @@ const useAuthPage = ({ onLogin }: AuthPageProps) => {
         hobbies: [...emptyProfile.hobbies],
     })
     const [error, setError] = useState('')
+    const [notice, setNotice] = useState('')
     const [busy, setBusy] = useState(false)
     const submit = async (event?: FormEvent, demo = false) => {
         event?.preventDefault()
         setBusy(true)
         setError('')
+        setNotice('')
         try {
-            onLogin(
-                await communityApi<Profile>(demo ? 'demo' : register ? 'register' : 'login', {
+            const result = await communityApi<Profile | { message: string }>(
+                demo ? 'demo' : register ? 'register' : 'login',
+                {
                     method: 'POST',
                     body: JSON.stringify({ ...profile, email, password }),
-                }),
+                },
             )
+            if ('id' in result) onLogin(result)
+            else setNotice(result.message)
         } catch (error) {
             setError(error instanceof Error ? error.message : 'Unable to sign in.')
         } finally {
@@ -40,7 +46,20 @@ const useAuthPage = ({ onLogin }: AuthPageProps) => {
         setRegister(value === 'register')
         setError('')
     }
-    return { register, email, setEmail, password, setPassword, profile, setProfile, error, busy, submit, changeMode }
+    return {
+        register,
+        email,
+        setEmail,
+        password,
+        setPassword,
+        profile,
+        setProfile,
+        error,
+        notice,
+        busy,
+        submit,
+        changeMode,
+    }
 }
 
 const AuthStory = () => {
@@ -93,8 +112,20 @@ const AuthStory = () => {
 type AuthFormProps = ReturnType<typeof useAuthPage>
 
 const AuthForm = (props: AuthFormProps) => {
-    const { register, email, setEmail, password, setPassword, profile, setProfile, error, busy, submit, changeMode } =
-        props
+    const {
+        register,
+        email,
+        setEmail,
+        password,
+        setPassword,
+        profile,
+        setProfile,
+        error,
+        notice,
+        busy,
+        submit,
+        changeMode,
+    } = props
     return (
         <Box
             component="main"
@@ -138,6 +169,7 @@ const AuthForm = (props: AuthFormProps) => {
                             onProfileChange={setProfile}
                         />
                         {error && <Alert color="red">{error}</Alert>}
+                        {notice && <Alert color="blue">{notice}</Alert>}
                         <Button
                             type="submit"
                             size="md"
@@ -152,6 +184,7 @@ const AuthForm = (props: AuthFormProps) => {
                         </Button>
                     </Stack>
                 </form>
+                <AccountRecovery email={email} disabled={busy} />
                 {import.meta.env.DEV && (
                     <>
                         <Divider my={23} label="or take a look around" labelPosition="center" />

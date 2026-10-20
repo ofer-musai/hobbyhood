@@ -1,0 +1,42 @@
+name: Verify
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: dotnet build tests/GroupSchemaChecks
+      - run: dotnet run --project tests/GroupSchemaChecks --no-build
+      - run: dotnet run --project tests/DatabaseOperationsChecks
+      - run: dotnet build tests/PaginationFixtures/PaginationFixtures.csproj
+      - run: node --test server/tests/*.test.mjs
+      - run: dotnet list server/BaseWebApp.Server.csproj package --vulnerable --include-transitive --format json > dependency-audit.json
+      - name: Reject vulnerable server packages
+        run: node -e "const fs=require('fs');const audit=JSON.parse(fs.readFileSync('dependency-audit.json','utf8'));if(audit.projects.some(p=>(p.frameworks||[]).some(f=>(f.topLevelPackages||[]).length+(f.transitivePackages||[]).length)))process.exit(1)"
+      - run: npm ci --prefix client
+      - run: npm --prefix client run format:check
+      - run: npm --prefix client run lint
+      - run: npm --prefix client test
+      - run: npm --prefix client run test:style
+      - run: npm --prefix client run build
+      - run: npm audit --prefix client --audit-level=moderate
+      - run: dotnet publish server/BaseWebApp.Server.csproj -c Release --no-restore -o artifacts/server
+      - uses: actions/upload-artifact@v4
+        with:
+          name: production-build
+          path: |
+            artifacts/server
+            client/dist

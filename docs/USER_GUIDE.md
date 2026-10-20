@@ -4,7 +4,9 @@
 
 ## Accounts
 
-Create an account with your name, email, password of 10-128 characters, area, and 1-8 hobbies. Open your avatar to edit your profile. Area presets, **Use my location**, and manual coordinates are available. Coordinates, not the area name alone, determine group distances.
+Create an account with your name, email, password of 12-128 characters, area, and 1-8 hobbies. Production sends a verification email before you can sign in; use **Resend verification** if needed. **Forgot password?** sends a recovery link when the account is eligible. Both links expire after one hour. Development allows immediate registration/login by default.
+
+Open your avatar to edit your profile. Area presets, **Use my location**, and manual coordinates are available. Coordinates, not the area name alone, determine group distances.
 
 Development includes these accounts, all with password `Hobbyhood123!`:
 
@@ -16,7 +18,11 @@ Development includes these accounts, all with password `Hobbyhood123!`:
 
 Missing sample accounts are added automatically in Development. Existing passwords are preserved. **Explore the demo** signs in as Alex. Other fictional seed profiles have no published usable password. Never use these credentials or the development database in production.
 
-Your email is visible only to you. Public profile fields include name, biography, hobbies, area, and approximate coordinates. Avoid private addresses or contact details in those fields.
+Your email and personal coordinates are visible only to you. Public profile fields include name, biography, hobbies, and area, but no coordinates. Avoid private addresses or contact details in those public text fields.
+
+In Profile, **Security and privacy** lets you change your password, sign out all sessions, download your account data, or permanently delete your account. Password changes/reset and session revocation require signing in again. Deletion requires your password and explicit confirmation; it removes your live profile and owned/authored content, but backups expire under the operator's separate retention schedule.
+
+Use **Report a concern** in Profile to report a group (its numeric ID is in the URL) or profile. Reports are reviewed by administrators; up to five reports can be submitted per day. Administrators have a moderation queue in Profile and can resolve reports or suspend/restore accounts.
 
 ## Discover Groups
 

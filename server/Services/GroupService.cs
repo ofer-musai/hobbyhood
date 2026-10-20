@@ -7,39 +7,43 @@ namespace BaseWebApp.Server.Services;
 
 public class GroupService(IGroupRepository repository, IProfileRepository profiles, GroupAccess access, TimeProvider clock)
 {
-    public async Task<GroupResponse[]> SearchAsync(int userId, string? search, string? hobby, double radius, string sort)
+    public async Task<BoundedPage<GroupResponse>> SearchAsync(int userId, string? search, string? hobby, double radius, string sort, GroupPageQuery page, CancellationToken cancellationToken = default)
     {
         var viewer = await profiles.GetProfileAsync(userId);
-        // Distances are rounded to 0.1 km before the radius check, so the box is widened by half a step.
-        var candidates = await repository.FindGroupsAsync(userId, hobby, Geo.Bounds(viewer.Latitude, viewer.Longitude, radius + 0.05));
-        var results = (await ProjectAsync(candidates, viewer)).Where(group => group.Distance <= radius
-            && (string.IsNullOrWhiteSpace(search) || $"{group.Name} {group.Description} {group.Hobby} {group.Location}".Contains(search, StringComparison.OrdinalIgnoreCase)));
-        return (sort == "distance" ? results.OrderBy(group => group.Distance) : Recommended(results, viewer)).ToArray();
+        if (sort is not ("recommended" or "distance") || search?.Length > 200 || hobby?.Length > 40 || !double.IsFinite(radius) || radius is < 1 or > 100)
+            throw new CommunityException(CommunityError.Invalid, "Choose a valid sort, search (up to 200 characters), hobby, and radius (1–100 km).");
+        var rows = await repository.GetGroupPageAsync(viewer, false, search, hobby, radius, sort, page.GetOffset(), page.PageSize + 1, cancellationToken);
+        return new(await ProjectAsync(rows.Take(page.PageSize).ToList(), viewer), rows.Count > page.PageSize);
     }
 
-    public async Task<GroupResponse[]> MineAsync(int userId)
+    public async Task<BoundedPage<GroupResponse>> MineAsync(int userId, GroupPageQuery page, CancellationToken cancellationToken = default)
     {
         var viewer = await profiles.GetProfileAsync(userId);
-        return Recommended(await ProjectAsync(await repository.GetGroupsForProfileAsync(userId), viewer), viewer).ToArray();
+        var rows = await repository.GetGroupPageAsync(viewer, true, null, null, 100, "recommended", page.GetOffset(), page.PageSize + 1, cancellationToken);
+        return new(await ProjectAsync(rows.Take(page.PageSize).ToList(), viewer), rows.Count > page.PageSize);
     }
 
-    public async Task<GroupDetailResponse> GetAsync(int userId, int id)
+    public async Task<BoundedPage<GroupDetailResponse>> GetAsync(int userId, int id, GroupPageQuery page, CancellationToken cancellationToken = default)
     {
-        var group = await access.RequireGroupAsync(id);
+        var group = await access.RequireGroupAsync(id, cancellationToken);
         var viewer = await profiles.GetProfileAsync(userId);
-        var memberships = await repository.GetMembershipsAsync([id]);
-        var people = (await profiles.GetProfilesAsync(memberships.Select(member => member.ProfileId).Append(group.OwnerId))).ToDictionary(profile => profile.Id);
-        var meetups = await repository.GetMeetupsAsync([id]);
-        var response = Project(group, viewer, people[group.OwnerId], memberships, meetups, clock.GetUtcNow().UtcDateTime);
+        var summary = await repository.GetGroupSummaryAsync(group, userId, cancellationToken);
+        var response = (await ProjectAsync([summary], viewer)).Single();
         var isMember = response.MembershipStatus is GroupRole.Owner or GroupRole.Member;
-        return new GroupDetailResponse(response,
-            isMember ? memberships.Where(member => member.Status == MembershipStatus.Member).Select(member => people[member.ProfileId].ToPublicProfile()).OrderBy(profile => profile.Name).ToArray() : [],
-            group.OwnerId == userId ? memberships.Where(member => member.Status == MembershipStatus.Pending).OrderBy(member => member.RequestedAtUtc).Select(member => people[member.ProfileId].ToPublicProfile()).ToArray() : []);
+        var members = isMember ? await repository.GetRosterPageAsync(id, MembershipStatus.Member, page.GetOffset(), page.PageSize + 1, cancellationToken) : [];
+        var requests = group.OwnerId == userId ? await repository.GetRosterPageAsync(id, MembershipStatus.Pending, page.GetOffset(), page.PageSize + 1, cancellationToken) : [];
+        var people = (await profiles.GetProfilesAsync(members.Take(page.PageSize).Concat(requests.Take(page.PageSize)).Select(member => member.ProfileId))).ToDictionary(profile => profile.Id);
+        return new([new GroupDetailResponse(response,
+            members.Take(page.PageSize).Select(member => people[member.ProfileId].ToPublicProfile()).ToArray(),
+            requests.Take(page.PageSize).Select(member => people[member.ProfileId].ToPublicProfile()).ToArray())],
+            members.Count > page.PageSize || requests.Count > page.PageSize);
     }
 
-    public Task<IdResponse> CreateAsync(int userId, CreateGroupRequest request) => repository.InTransactionAsync(async () =>
+    public Task<IdResponse> CreateAsync(int userId, CreateGroupRequest request, CancellationToken cancellationToken = default) => repository.InTransactionAsync(async () =>
     {
         Validate(request);
+        if (await repository.CountOwnedGroupsAsync(userId, cancellationToken) >= 50)
+            throw new CommunityException(CommunityError.Conflict, "You can own at most 50 groups. Delete a group before creating another.");
         if (request.TimeOptions.Count is < 1 or > 8 || request.TimeOptions.Any(time => time is null)
             || request.TimeOptions.Select(time => time.StartsAt).Distinct().Count() != request.TimeOptions.Count)
             throw new CommunityException(CommunityError.Invalid, "Add 1 to 8 different candidate meeting times.");
@@ -51,45 +55,50 @@ public class GroupService(IGroupRepository repository, IProfileRepository profil
         var group = new HobbyGroup { OwnerId = userId };
         Apply(group, request);
         repository.AddGroup(group);
-        await repository.SaveChangesAsync();
+        await repository.SaveChangesAsync(cancellationToken);
         repository.AddMembership(new GroupMembership { GroupId = group.Id, ProfileId = userId, Status = MembershipStatus.Member });
         foreach (var meetup in meetups)
         {
             meetup.GroupId = group.Id;
             repository.AddMeetup(meetup);
         }
-        await repository.SaveChangesAsync();
+        await repository.SaveChangesAsync(cancellationToken);
         return new IdResponse(group.Id);
-    });
+    }, cancellationToken);
 
-    public Task<IdResponse> UpdateAsync(int userId, int id, GroupRequest request) => repository.InTransactionAsync(async () =>
+    public Task<IdResponse> UpdateAsync(int userId, int id, GroupRequest request, CancellationToken cancellationToken = default) => repository.InTransactionAsync(async () =>
     {
-        var group = await access.RequireOwnerAsync(userId, id);
+        var group = await access.RequireOwnerAsync(userId, id, cancellationToken);
         Validate(request);
         Apply(group, request);
         return new IdResponse(group.Id);
-    });
+    }, cancellationToken);
 
-    public async Task DeleteAsync(int userId, int id) => await repository.InTransactionAsync(async () =>
+    public async Task DeleteAsync(int userId, int id, CancellationToken cancellationToken = default) => await repository.InTransactionAsync(async () =>
     {
-        repository.RemoveGroup(await access.RequireOwnerAsync(userId, id));
+        repository.RemoveGroup(await access.RequireOwnerAsync(userId, id, cancellationToken));
         return true;
-    });
+    }, cancellationToken);
 
-    public Task<StatusResponse> JoinAsync(int userId, int id) => repository.InTransactionAsync(async () =>
+    public Task<StatusResponse> JoinAsync(int userId, int id, CancellationToken cancellationToken = default) => repository.InTransactionAsync(async () =>
     {
-        var group = await access.RequireGroupAsync(id);
+        var group = await access.RequireGroupAsync(id, cancellationToken);
         if (group.OwnerId == userId) return new StatusResponse(EnumNames.ToName(GroupRole.Owner));
-        var membership = await repository.FindMembershipAsync(id, userId);
-        if (membership is null) repository.AddMembership(new GroupMembership { GroupId = id, ProfileId = userId });
+        var membership = await repository.FindMembershipAsync(id, userId, cancellationToken);
+        if (membership is null)
+        {
+            if (await repository.CountPendingJoinsAsync(userId, cancellationToken) >= 100)
+                throw new CommunityException(CommunityError.Conflict, "You can have at most 100 pending join requests. Withdraw a request before joining another group.");
+            repository.AddMembership(new GroupMembership { GroupId = id, ProfileId = userId });
+        }
         return new StatusResponse(EnumNames.ToName(membership?.Status ?? MembershipStatus.Pending));
-    });
+    }, cancellationToken);
 
-    public Task<StatusResponse> DecideMembershipAsync(int userId, int id, int memberId, MembershipDecision request) => repository.InTransactionAsync(async () =>
+    public Task<StatusResponse> DecideMembershipAsync(int userId, int id, int memberId, MembershipDecision request, CancellationToken cancellationToken = default) => repository.InTransactionAsync(async () =>
     {
-        await access.RequireOwnerAsync(userId, id);
+        await access.RequireOwnerAsync(userId, id, cancellationToken);
         if (memberId == userId) throw new CommunityException(CommunityError.Invalid, "The owner is already a member.");
-        var membership = await repository.FindMembershipAsync(id, memberId) ?? throw new CommunityException(CommunityError.NotFound);
+        var membership = await repository.FindMembershipAsync(id, memberId, cancellationToken) ?? throw new CommunityException(CommunityError.NotFound);
         if (request.Action == MembershipAction.Approve)
         {
             membership.Status = MembershipStatus.Member;
@@ -99,36 +108,30 @@ public class GroupService(IGroupRepository repository, IProfileRepository profil
             throw new CommunityException(CommunityError.Invalid, "Choose approve or decline for a pending request.");
         repository.RemoveMembership(membership);
         return new StatusResponse("declined");
-    });
+    }, cancellationToken);
 
-    public async Task RemoveMemberAsync(int userId, int id, int memberId) => await repository.InTransactionAsync(async () =>
+    public async Task RemoveMemberAsync(int userId, int id, int memberId, CancellationToken cancellationToken = default) => await repository.InTransactionAsync(async () =>
     {
-        var group = await access.RequireGroupAsync(id);
+        var group = await access.RequireGroupAsync(id, cancellationToken);
         if (group.OwnerId != userId && memberId != userId) throw new CommunityException(CommunityError.Forbidden);
         if (memberId == group.OwnerId) throw new CommunityException(CommunityError.Invalid, "The owner cannot leave. Delete the group instead.");
-        var membership = await repository.FindMembershipAsync(id, memberId);
+        var membership = await repository.FindMembershipAsync(id, memberId, cancellationToken);
         if (membership is not null) repository.RemoveMembership(membership);
-        foreach (var proposal in await repository.GetOpenProposalsAsync(id, memberId))
+        foreach (var proposal in await repository.GetOpenProposalsAsync(id, memberId, cancellationToken))
         {
             proposal.Status = MeetupStatus.Cancelled;
             proposal.Revision++;
         }
-        await repository.ClearMemberRsvpsAsync(id, memberId);
+        await repository.ClearMemberRsvpsAsync(id, memberId, cancellationToken);
         return true;
-    });
+    }, cancellationToken);
 
-    private async Task<IEnumerable<GroupResponse>> ProjectAsync(List<HobbyGroup> groups, CommunityProfile viewer)
+    private async Task<GroupResponse[]> ProjectAsync(List<GroupSummary> rows, CommunityProfile viewer)
     {
-        var ids = groups.Select(group => group.Id).ToArray();
-        var memberships = (await repository.GetMembershipsAsync(ids)).ToLookup(member => member.GroupId);
-        var meetups = (await repository.GetMeetupsAsync(ids)).ToLookup(meetup => meetup.GroupId);
-        var owners = (await profiles.GetProfilesAsync(groups.Select(group => group.OwnerId).Distinct())).ToDictionary(profile => profile.Id);
+        var owners = (await profiles.GetProfilesAsync(rows.Select(row => row.Group.OwnerId).Distinct())).ToDictionary(profile => profile.Id);
         var now = clock.GetUtcNow().UtcDateTime;
-        return groups.Select(group => Project(group, viewer, owners[group.OwnerId], memberships[group.Id], meetups[group.Id], now));
+        return rows.Select(row => Project(row, viewer, owners[row.Group.OwnerId], now)).ToArray();
     }
-
-    private static IOrderedEnumerable<GroupResponse> Recommended(IEnumerable<GroupResponse> groups, CommunityProfile viewer) =>
-        groups.OrderByDescending(group => viewer.Hobbies.Contains(group.Hobby)).ThenBy(group => group.Distance);
 
     private static void Validate(GroupRequest request)
     {
@@ -142,18 +145,19 @@ public class GroupService(IGroupRepository repository, IProfileRepository profil
         group.Location = request.Location.Trim(); group.Latitude = request.Latitude; group.Longitude = request.Longitude;
     }
 
-    private static GroupResponse Project(HobbyGroup group, CommunityProfile viewer, CommunityProfile owner, IEnumerable<GroupMembership> memberships, IEnumerable<GroupMeetup> meetups, DateTime nowUtc)
+    private static GroupResponse Project(GroupSummary summary, CommunityProfile viewer, CommunityProfile owner, DateTime nowUtc)
     {
-        var role = group.OwnerId == viewer.Id ? GroupRole.Owner : memberships.FirstOrDefault(member => member.ProfileId == viewer.Id)?.Status switch
+        var group = summary.Group;
+        var role = group.OwnerId == viewer.Id ? GroupRole.Owner : summary.Membership switch
         {
             MembershipStatus.Member => GroupRole.Member,
             MembershipStatus.Pending => GroupRole.Pending,
             _ => GroupRole.None
         };
         return new GroupResponse(group.Id, group.Name, group.Description, group.Hobby, group.Location, group.Latitude, group.Longitude,
-            owner.ToPublicProfile(), memberships.Count(member => member.Status == MembershipStatus.Member), role,
+            owner.ToPublicProfile(), summary.MemberCount, role,
             Math.Round(Geo.DistanceKm(viewer.Latitude, viewer.Longitude, group.Latitude, group.Longitude), 1),
-            meetups.Where(time => time.Status != MeetupStatus.Cancelled)
+            summary.Times.Where(time => time.Status != MeetupStatus.Cancelled)
                 .Select(time => new GroupTimeResponse(time.Id, WeeklySchedule.NextOccurrence(time, nowUtc), time.DurationMinutes, time.Status, time.TimeZoneId))
                 .OrderBy(time => time.StartsAtUtc).Take(8).ToArray());
     }

@@ -5,6 +5,8 @@ import { communityApi, type Profile, type ProfileInput } from '../../api/communi
 import Avatar from '../shared/Avatar'
 import Dialog from '../shared/Dialog'
 import ProfileForm from './ProfileForm'
+import AccountSecurity from './AccountSecurity'
+import SafetyPanel from './SafetyPanel'
 
 interface ProfileDialogProps {
     current: Profile
@@ -12,9 +14,10 @@ interface ProfileDialogProps {
     onClose: () => void
     onSaved: (profile: Profile) => void
     onLogout: () => void
+    onAccountEnded: () => void
 }
 
-const ProfileDialog = ({ current, hobbies, onClose, onSaved, onLogout }: ProfileDialogProps) => {
+const ProfileDialog = ({ current, hobbies, onClose, onSaved, onLogout, onAccountEnded }: ProfileDialogProps) => {
     const [draft, setDraft] = useState<ProfileInput>({ ...current, hobbies: [...current.hobbies] })
     const [error, setError] = useState('')
     const [saving, setSaving] = useState(false)
@@ -77,6 +80,8 @@ const ProfileDialog = ({ current, hobbies, onClose, onSaved, onLogout }: Profile
                     </Button>
                 </Group>
             </form>
+            <AccountSecurity onSignedOut={onAccountEnded} />
+            <SafetyPanel administrator={current.isAdministrator} />
         </Dialog>
     )
 }

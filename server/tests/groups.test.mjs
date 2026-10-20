@@ -22,7 +22,7 @@ before(async () => {
         executable,
         [
             process.env.COMMUNITY_TEST_SERVER_DLL ??
-                join(serverFolder, 'bin', 'Debug', 'net8.0', 'BaseWebApp.Server.dll'),
+                join(serverFolder, 'bin', 'Debug', 'net10.0', 'BaseWebApp.Server.dll'),
             '--urls',
             'http://127.0.0.1:0',
         ],
@@ -114,6 +114,16 @@ test('group discovery, ownership, membership, meetings, chat, and accounts', asy
         longitude: 34.7712,
         timeOptions: [time],
     }
+
+    await context.test('development Swagger document remains available', async () => {
+        const response = await fetch(new URL('/swagger/v1/swagger.json', baseUrl))
+        assert.equal(response.status, 200)
+        const document = await response.json()
+        assert.ok(document.openapi.startsWith('3.'))
+        assert.ok(document.paths['/api/community/groups'].get)
+        assert.ok(document.paths['/api/community/login'].post)
+        assert.ok(document.components.schemas)
+    })
 
     await context.test('authentication and request-header protection remain enforced', async () => {
         await client()('groups', 'GET', undefined, 401)

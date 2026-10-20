@@ -1,7 +1,7 @@
 import { Avatar as MantineAvatar } from '@mantine/core'
-import type { Profile } from '../../api/communityApi'
+import type { PublicProfile } from '../../api/communityApi'
 
-type AvatarProps = { profile: Profile; size?: number }
+type AvatarProps = { profile: PublicProfile; size?: number }
 
 const Avatar = ({ profile, size = 42 }: AvatarProps) => {
     return (

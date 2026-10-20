@@ -4,7 +4,7 @@ A neighborhood hobby-group app. Find a local group, request to join, and make ti
 
 ## Features
 
-- Accounts, password login, HTTP-only sessions, editable profiles, and geographic discovery.
+- ASP.NET Core Identity account controls, password login, email verification/recovery, revocable HTTP-only sessions, editable profiles, and geographic discovery.
 - Discover nearby groups in a compact list beside a map; groups you own stay in My groups, not Discover.
 - Multi-select hobby filtering defaults to your profile hobbies, with select-all, clear, and profile-reset actions; a distance slider covers 1-100 km.
 - Hobby-icon map markers and a saved-location pin; hovering or keyboard-focusing a list item opens one photo preview with group and meeting details.
@@ -14,11 +14,11 @@ A neighborhood hobby-group app. Find a local group, request to join, and make ti
 - Group details show meetings and members together, with private chat in a right-hand panel that stacks below on smaller screens.
 - The owner appears first in Members with an Owner tag; all approved members share persistent chat with older-message pagination and author/owner deletion.
 - Responsive React 19/TypeScript interface, Lucide icons, and Leaflet/OpenStreetMap venue maps.
-- ASP.NET Core 8, business services, repository persistence, EF Core, and SQLite.
+- ASP.NET Core 10, business services, repository persistence, EF Core 10, and SQLite.
 
 ## Run
 
-Requires .NET 8 SDK and Node.js 20+.
+Requires .NET 10 SDK and Node.js 24 LTS. SDK selection is restricted to stable .NET 10 SDKs by `global.json`.
 
 ```sh
 # Terminal 1, repository root
@@ -62,7 +62,7 @@ npm --prefix client run build
 npm --prefix client run lint
 ```
 
-API tests use an isolated server and disposable SQLite database. Schema checks test legacy backups, unchanged profiles, repeat startup, and cascade deletion.
+API tests use isolated servers and disposable SQLite databases. Run all API, account, production, pagination, and load-smoke checks with `node --test server/tests/*.test.mjs` after also building `tests/PaginationFixtures`. Run `dotnet run --project tests/DatabaseOperationsChecks` for backup/restore and migration checks. Schema checks test legacy backups, unchanged original profile fields, repeat startup, cascade deletion, and concurrency responses.
 
 ## Documentation
 
@@ -72,5 +72,7 @@ API tests use an isolated server and disposable SQLite database. Schema checks t
 - [API reference](docs/API.md)
 - [Client development](client/README.md)
 - [Required client code style](docs/CODE_STYLE.md)
+- [Production deployment and launch checklist](docs/PRODUCTION.md)
+- [Database migration, backup, and restore](docs/DATABASE_OPERATIONS.md)
 
-Production requires same-origin HTTPS hosting, a fresh production database, persistent data-protection keys, and an appropriate map provider. Chat uses polling, not WebSockets. Email verification, password recovery, push notifications, global moderation, and calendar synchronization are not implemented.
+Production startup requires explicit HTTPS/proxy, persistent-storage, SMTP, and password-denylist settings; incomplete configuration is rejected. Production does not automatically migrate the database. See the production runbook before publishing. Personal coordinates are excluded from public profiles; meeting-venue coordinates remain visible. Profile settings include account security, data export/deletion, reports, and an administrator moderation queue. Chat uses polling, not WebSockets. Push notifications and calendar synchronization are not implemented.

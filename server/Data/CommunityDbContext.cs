@@ -11,6 +11,7 @@ public class CommunityDbContext(DbContextOptions<CommunityDbContext> options) : 
     public DbSet<GroupMeetup> GroupMeetups => Set<GroupMeetup>();
     public DbSet<GroupRsvp> Rsvps => Set<GroupRsvp>();
     public DbSet<GroupMessage> Messages => Set<GroupMessage>();
+    public DbSet<ModerationReport> Reports => Set<ModerationReport>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -36,5 +37,8 @@ public class CommunityDbContext(DbContextOptions<CommunityDbContext> options) : 
         modelBuilder.Entity<GroupMessage>().HasIndex(message => new { message.GroupId, message.Id });
         modelBuilder.Entity<GroupMessage>().HasOne<HobbyGroup>().WithMany().HasForeignKey(message => message.GroupId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<GroupMessage>().HasOne<CommunityProfile>().WithMany().HasForeignKey(message => message.AuthorId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ModerationReport>().HasOne<CommunityProfile>().WithMany().HasForeignKey(report => report.ReporterId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ModerationReport>().HasOne<HobbyGroup>().WithMany().HasForeignKey(report => report.GroupId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<ModerationReport>().HasOne<CommunityProfile>().WithMany().HasForeignKey(report => report.SubjectProfileId).OnDelete(DeleteBehavior.SetNull);
     }
 }

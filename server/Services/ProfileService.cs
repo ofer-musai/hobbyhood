@@ -1,21 +1,41 @@
 using BaseWebApp.Server.Contracts;
 using BaseWebApp.Server.Models;
 using BaseWebApp.Server.Repositories;
+using BaseWebApp.Server.Infrastructure;
 using Microsoft.AspNetCore.Identity;
 
 namespace BaseWebApp.Server.Services;
 
-public class ProfileService(IProfileRepository repository, IPasswordHasher<CommunityProfile> passwords)
+public class ProfileService(IProfileRepository repository, UserManager<CommunityProfile> users,
+    AccountEmail email, IConfiguration configuration, ILogger<ProfileService> logger)
 {
+    private static readonly CommunityProfile Dummy = new();
+    private static readonly string DummyHash = new PasswordHasher<CommunityProfile>().HashPassword(Dummy, Guid.NewGuid().ToString("N"));
+    private bool RequireConfirmation => configuration.GetValue("Accounts:RequireConfirmedEmail", true);
     public IReadOnlyList<string> Hobbies => HobbyCatalog.All;
 
     public async Task<OwnProfileResponse> GetAsync(int userId) => (await repository.GetProfileAsync(userId)).ToOwnProfile();
 
     public async Task<OwnProfileResponse> LoginAsync(LoginRequest request)
     {
-        var profile = await repository.FindProfileByEmailAsync(request.Email.Trim().ToLowerInvariant());
-        if (profile is null || passwords.VerifyHashedPassword(profile, profile.PasswordHash, request.Password) == PasswordVerificationResult.Failed)
+        var profile = await users.FindByEmailAsync(request.Email);
+        if (profile is null)
+        {
+            users.PasswordHasher.VerifyHashedPassword(Dummy, DummyHash, request.Password);
             throw new CommunityException(CommunityError.Unauthorized, "Email or password is incorrect.");
+        }
+        if (profile.IsSuspended || await users.IsLockedOutAsync(profile))
+            throw new CommunityException(CommunityError.Unauthorized, "Email or password is incorrect, or the account is unavailable.");
+        if (!await users.CheckPasswordAsync(profile, request.Password))
+        {
+            Ensure(await users.AccessFailedAsync(profile));
+            logger.LogInformation("Account login failed for profile {ProfileId}.", profile.Id);
+            throw new CommunityException(CommunityError.Unauthorized, "Email or password is incorrect.");
+        }
+        if (RequireConfirmation && !profile.EmailConfirmed)
+            throw new CommunityException(CommunityError.Unauthorized, "Verify your email before signing in. You can request a new verification email.");
+        Ensure(await users.ResetAccessFailedCountAsync(profile));
+        logger.LogInformation("Account login succeeded for profile {ProfileId}.", profile.Id);
         return profile.ToOwnProfile();
     }
 
@@ -25,18 +45,86 @@ public class ProfileService(IProfileRepository repository, IPasswordHasher<Commu
         return profile is null ? throw new CommunityException(CommunityError.NotFound) : profile.ToOwnProfile();
     }
 
-    public async Task<OwnProfileResponse> RegisterAsync(RegisterRequest request)
+    public async Task<OwnProfileResponse?> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default)
     {
         Validate(request);
         var email = request.Email.Trim().ToLowerInvariant();
         if (await repository.FindProfileByEmailAsync(email) is not null)
+        {
+            if (RequireConfirmation) return null;
             throw new CommunityException(CommunityError.Conflict, "An account with this email already exists.");
-        var profile = new CommunityProfile { Email = email };
+        }
+        var profile = new CommunityProfile { Email = email, EmailConfirmed = !RequireConfirmation };
         Apply(profile, request);
-        profile.PasswordHash = passwords.HashPassword(profile, request.Password);
-        if (!await repository.TryAddProfileAsync(profile))
+        var result = await users.CreateAsync(profile, request.Password);
+        if (!result.Succeeded && result.Errors.All(error => error.Code is "DuplicateEmail" or "DuplicateUserName"))
+        {
+            if (RequireConfirmation) return null;
             throw new CommunityException(CommunityError.Conflict, "An account with this email already exists.");
+        }
+        Ensure(result);
+        logger.LogInformation("Account registered for profile {ProfileId}.", profile.Id);
+        if (RequireConfirmation)
+        {
+            await SendVerificationAsync(profile, cancellationToken);
+            return null;
+        }
         return profile.ToOwnProfile();
+    }
+
+    public async Task RequestEmailAsync(string address, bool reset, CancellationToken cancellationToken)
+    {
+        var profile = await users.FindByEmailAsync(address);
+        if (profile is null || profile.IsSuspended) return;
+        if (reset && profile.EmailConfirmed)
+            await email.SendAsync(profile.Email, "reset", await users.GeneratePasswordResetTokenAsync(profile), cancellationToken);
+        else if (!reset && !profile.EmailConfirmed)
+            await SendVerificationAsync(profile, cancellationToken);
+    }
+
+    private async Task SendVerificationAsync(CommunityProfile profile, CancellationToken cancellationToken) =>
+        await email.SendAsync(profile.Email, "verify", await users.GenerateEmailConfirmationTokenAsync(profile), cancellationToken);
+
+    public async Task ConfirmEmailAsync(string address, string token)
+    {
+        var profile = await users.FindByEmailAsync(address);
+        if (profile is null || profile.IsSuspended || profile.EmailConfirmed)
+            throw new CommunityException(CommunityError.Invalid, "This verification link is invalid or has expired.");
+        Ensure(await users.ConfirmEmailAsync(profile, token));
+        Ensure(await users.UpdateSecurityStampAsync(profile));
+        logger.LogInformation("Email confirmed for profile {ProfileId}.", profile.Id);
+    }
+
+    public async Task ResetPasswordAsync(string address, string token, string password)
+    {
+        var profile = await users.FindByEmailAsync(address);
+        if (profile is null || profile.IsSuspended || !profile.EmailConfirmed)
+            throw new CommunityException(CommunityError.Invalid, "This reset link is invalid or has expired.");
+        Ensure(await users.ResetPasswordAsync(profile, token, password));
+        Ensure(await users.SetLockoutEndDateAsync(profile, null));
+        Ensure(await users.ResetAccessFailedCountAsync(profile));
+        logger.LogInformation("Password reset for profile {ProfileId}; existing sessions revoked.", profile.Id);
+    }
+
+    public async Task ChangePasswordAsync(int userId, string currentPassword, string newPassword)
+    {
+        var profile = await repository.GetProfileAsync(userId);
+        if (await users.IsLockedOutAsync(profile)) throw new CommunityException(CommunityError.Unauthorized, "This account is temporarily locked.");
+        var result = await users.ChangePasswordAsync(profile, currentPassword, newPassword);
+        if (!result.Succeeded && result.Errors.Any(error => error.Code == "PasswordMismatch")) Ensure(await users.AccessFailedAsync(profile));
+        Ensure(result);
+        logger.LogInformation("Password changed for profile {ProfileId}; existing sessions revoked.", userId);
+    }
+
+    public async Task RevokeSessionsAsync(int userId)
+    {
+        Ensure(await users.UpdateSecurityStampAsync(await repository.GetProfileAsync(userId)));
+        logger.LogInformation("Sessions revoked for profile {ProfileId}.", userId);
+    }
+
+    private static void Ensure(IdentityResult result)
+    {
+        if (!result.Succeeded) throw new CommunityException(CommunityError.Invalid, string.Join(" ", result.Errors.Select(error => error.Description)));
     }
 
     public async Task<OwnProfileResponse> SaveAsync(int userId, ProfileRequest request)

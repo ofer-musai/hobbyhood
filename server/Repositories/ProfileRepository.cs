@@ -1,5 +1,6 @@
 using BaseWebApp.Server.Data;
 using BaseWebApp.Server.Models;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace BaseWebApp.Server.Repositories;
@@ -13,7 +14,13 @@ public class ProfileRepository(CommunityDbContext db) : IProfileRepository
     {
         db.Profiles.Add(profile);
         try { await db.SaveChangesAsync(); return true; }
-        catch (DbUpdateException) { return false; }
+        catch (DbUpdateException error) when (error.InnerException is SqliteException { SqliteExtendedErrorCode: 2067 }
+            && error.Entries.Count == 1 && error.Entries[0].Entity == profile)
+        {
+            if (!await db.Profiles.AsNoTracking().AnyAsync(existing => existing.Email == profile.Email)) throw;
+            db.Entry(profile).State = EntityState.Detached;
+            return false;
+        }
     }
     public async Task SaveChangesAsync() => await db.SaveChangesAsync();
 }

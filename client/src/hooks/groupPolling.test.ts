@@ -4,12 +4,15 @@ import { ApiError, communityApi, emptyProfile, type HobbyGroup, type Profile } f
 import useGroupDetail from './useGroupDetail'
 import useGroups from './useGroups'
 
+const request = vi.hoisted(() => vi.fn())
 vi.mock('../api/communityApi', async (original) => ({
     ...(await original<typeof import('../api/communityApi')>()),
-    communityApi: vi.fn(),
+    communityApi: request,
+    communityPages: request,
+    groupDetailPages: (id: number, options: RequestInit) => request(`groups/${id}`, options),
 }))
 
-const current: Profile = { ...emptyProfile, id: 1, avatar: '' }
+const current: Profile = { ...emptyProfile, id: 1, avatar: '', email: 'member@example.test', isAdministrator: false }
 const group: HobbyGroup = {
     id: 1,
     name: 'Test group',
