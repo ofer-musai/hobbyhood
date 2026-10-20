@@ -72,7 +72,7 @@ Create and verify a real administrator account, stop the service, and grant its 
 dotnet .\BaseWebApp.Server.dll --admin-email operator@your-domain.example
 ```
 
-This is an operator-only command, not an HTTP registration option. It revokes existing sessions; sign in again. The Profile dialog exposes the report queue, resolution, suspension, and restoration controls only to administrators; the API independently enforces administrator authorization. Protect operator access and nominate a responsible moderator before opening registration.
+This is an operator-only command, not an HTTP registration option. It revokes existing sessions; sign in again. The Profile page exposes the report queue, resolution, suspension, and restoration controls only to administrators; the API independently enforces administrator authorization. Protect operator access and nominate a responsible moderator before opening registration.
 
 Profile settings also provide recovery/security controls, personal data export, explicit destructive deletion confirmation, and reporting. Public profile responses omit personal coordinates entirely; profile location text remains public, so enter a neighborhood rather than a home address. Public group-venue coordinates remain visible. Reporting accepts a group ID from its URL or a profile ID.
 

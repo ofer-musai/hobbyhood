@@ -6,7 +6,7 @@
 
 Create an account with your name, email, password of 12-128 characters, area, and 1-8 hobbies. Production sends a verification email before you can sign in; use **Resend verification** if needed. **Forgot password?** sends a recovery link when the account is eligible. Both links expire after one hour. Development allows immediate registration/login by default.
 
-Open your avatar to edit your profile. Area presets, **Use my location**, and manual coordinates are available. Coordinates, not the area name alone, determine group distances.
+Click your avatar to open the account menu, then choose **View profile** to open your profile page at `/profile`, or **Log out** to end your session. **My profile** in the navigation opens the same page. Save profile changes without leaving the page, or use **Reset changes** to restore your saved details. Area presets, **Use my location**, and manual coordinates are available. Coordinates, not the area name alone, determine group distances.
 
 Development includes these accounts, all with password `Hobbyhood123!`:
 

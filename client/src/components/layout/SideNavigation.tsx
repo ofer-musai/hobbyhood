@@ -59,7 +59,7 @@ const SideNavigation = (componentProps: SideNavigationProps) => {
                     onClick={() => onNavigate('groups')}
                     active={view === 'groups'}
                 />
-                <NavigationIcon label="My profile" Icon={UserRound} onClick={onProfile} />
+                <NavigationIcon label="My profile" Icon={UserRound} onClick={onProfile} active={view === 'profile'} />
             </Flex>
             <Flex direction={direction} gap={10}>
                 <NavigationIcon label="About hobbyhood" Icon={CircleHelp} onClick={onHelp} />

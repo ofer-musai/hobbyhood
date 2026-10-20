@@ -25,7 +25,7 @@ Use the URL printed by Vite, normally `http://localhost:5173`. Its proxy forward
 - [Meetings](src/components/groups/GroupMeetups.tsx), [time fields](src/components/groups/TimeFields.tsx), [chat](src/components/groups/GroupChat.tsx), and [members](src/components/groups/GroupMembers.tsx): private participation and owner administration.
 - [Discovery map](src/components/groups/GroupDiscoveryMap.tsx): hobby-icon markers, saved-location pin, responsive bounds, and a single photo preview driven by list hover or keyboard focus. Preview positioning accounts for its dimensions and keeps it inside the map without animated panning.
 - [Venue map](src/components/groups/GroupVenueMap.tsx): lazy-loaded public meeting-location map on a group detail page.
-- [Profile form](src/components/profile/ProfileForm.tsx) and [dialog](src/components/profile/ProfileDialog.tsx): shared account editing.
+- [Profile form](src/components/profile/ProfileForm.tsx) and [profile page](src/pages/ProfilePage.tsx): account editing at `/profile`, reached through the avatar menu or My profile navigation. The avatar menu also provides Log out.
 - [Dialog](src/components/shared/Dialog.tsx), [confirmation](src/components/shared/ConfirmDialog.tsx), [avatar](src/components/shared/Avatar.tsx), and [brand](src/components/shared/Brand.tsx): shared primitives.
 - [Group utilities](src/utils/groups.ts): hobby images, local/UTC conversion, display formatting.
 - [Mantine theme](src/app/theme.ts): colors, fonts, and component defaults for the Mantine UI library.

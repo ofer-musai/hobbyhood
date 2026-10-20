@@ -42,13 +42,12 @@ const useCommunityWorkspace = ({ onSessionChange }: WorkspaceOptions) => {
     const compactPanel = useMediaQuery('(max-width: 48em)') ?? false
     const groupPage = useMatch('/groups/:id') !== null
     const [panelCollapsed, setPanelCollapsed] = useState(false)
-    const view: WorkspaceView = pathname === '/my-groups' ? 'groups' : 'discover'
-    const [profileOpen, setProfileOpen] = useState(false)
+    const view = pathname === '/profile' ? 'profile' : pathname === '/my-groups' ? 'groups' : 'discover'
     const [helpOpen, setHelpOpen] = useState(false)
     const [creating, setCreating] = useState(false)
     const [revision, setRevision] = useState(0)
     const [toast, setToast] = useState('')
-    const onProfile = () => setProfileOpen(true)
+    const onProfile = () => navigate('/profile')
     const onNavigate = (next: WorkspaceView) => navigate(next === 'groups' ? '/my-groups' : '/groups')
     const logout = async () => {
         try {
@@ -72,22 +71,18 @@ const useCommunityWorkspace = ({ onSessionChange }: WorkspaceOptions) => {
         openCreate: () => setCreating(true),
         openHelp: () => setHelpOpen(true),
         logout: () => void logout(),
+        onProfileSaved: (profile: Profile) => {
+            onSessionChange(profile)
+            setToast('Profile updated.')
+        },
+        onAccountEnded: () => {
+            onSessionChange(null)
+            navigate('/groups', { replace: true })
+        },
         dialogs: {
-            profileOpen,
             creating,
             helpOpen,
             toast,
-            onCloseProfile: () => setProfileOpen(false),
-            onProfileSaved: (profile: Profile) => {
-                onSessionChange(profile)
-                setProfileOpen(false)
-                setToast('Profile updated.')
-            },
-            onLogout: () => void logout(),
-            onAccountEnded: () => {
-                onSessionChange(null)
-                navigate('/groups', { replace: true })
-            },
             onCloseCreate: () => setCreating(false),
             onGroupSaved: (id: number) => {
                 setCreating(false)
@@ -115,6 +110,8 @@ const CommunityWorkspace = (props: CommunityWorkspaceProps) => {
         openCreate,
         openHelp,
         logout,
+        onProfileSaved,
+        onAccountEnded,
         dialogs,
     } = useCommunityWorkspace(props)
     return (
@@ -132,7 +129,7 @@ const CommunityWorkspace = (props: CommunityWorkspaceProps) => {
             }}
         >
             <AppShell.Header>
-                <AppHeader current={current} onProfile={onProfile} />
+                <AppHeader current={current} onProfile={onProfile} onLogout={logout} />
             </AppShell.Header>
             <WorkspaceNavigation
                 mobile={mobile}
@@ -154,6 +151,8 @@ const CommunityWorkspace = (props: CommunityWorkspaceProps) => {
                     onSessionChange={onSessionChange}
                     onCreate={openCreate}
                     onProfile={onProfile}
+                    onProfileSaved={onProfileSaved}
+                    onAccountEnded={onAccountEnded}
                     panelCollapsed={panelCollapsed}
                     onPanelCollapsedChange={changePanelCollapsed}
                 />

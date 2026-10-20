@@ -49,7 +49,8 @@ Controllers bind HTTP requests, apply authorization/model validation, and handle
 | Module                                                                 | Responsibility                                                                                        |
 | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | [App](../client/src/app/App.tsx)                                       | Session boundary and authentication page.                                                             |
-| [Workspace](../client/src/app/CommunityWorkspace.tsx)                  | Routes, navigation, profile/about/create dialogs.                                                     |
+| [Workspace](../client/src/app/CommunityWorkspace.tsx)                  | Routes, avatar account menu, navigation, and about/create dialogs.                                     |
+| [Profile page](../client/src/pages/ProfilePage.tsx)                    | Routed profile editing, account security/privacy, reporting, and administrator moderation.            |
 | [Groups page](../client/src/pages/GroupsPage.tsx)                      | Discover and My Groups views.                                                                         |
 | [Group page](../client/src/pages/GroupPage.tsx)                        | Public preview, inline meetings/members, and responsive chat/location sidebar.                        |
 | [Group list hook](../client/src/hooks/useGroups.ts)                    | Deferred search, debounce, aborts, polling, and profile-default multi-hobby filtering.                |
@@ -66,7 +67,7 @@ Controllers bind HTTP requests, apply authorization/model validation, and handle
 | [Utilities](../client/src/utils/groups.ts)                             | Local/UTC time conversion, formatting, hobby image sources.                                           |
 | [Theme](../client/src/app/theme.ts)                                    | Mantine theme: colors, fonts, and component defaults.                                                 |
 
-Routes are `/groups`, `/my-groups`, and `/groups/:id`. Unknown paths redirect to `/groups` after authentication. Signed-out users see authentication while retaining the requested URL. Feature components are under `components/groups`; profiles, shared primitives, and navigation remain separate.
+Routes are `/groups`, `/my-groups`, `/groups/:id`, and `/profile`. Unknown paths redirect to `/groups` after authentication. Signed-out users see authentication while retaining the requested URL. Feature components are under `components/groups`; profiles, shared primitives, and navigation remain separate.
 
 Lists poll every 20 seconds, detail/meetings every 10, chat every 5, and all refresh on window focus. Chat catches up with ascending `afterId` pages and loads older history with `beforeId`. Latest-page refresh also reconciles recent deletions; previously loaded older history may need reload to reflect a remote deletion. There are no WebSockets or unread notifications.
 
