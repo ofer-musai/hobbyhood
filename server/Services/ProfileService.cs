@@ -1,7 +1,7 @@
 using BaseWebApp.Server.Contracts;
 using BaseWebApp.Server.Models;
 using BaseWebApp.Server.Repositories;
-using BaseWebApp.Server.Infrastructure;
+using BaseWebApp.Server.InfrastructureServices;
 using Microsoft.AspNetCore.Identity;
 
 namespace BaseWebApp.Server.Services;
@@ -15,6 +15,26 @@ public class ProfileService(IProfileRepository repository, UserManager<Community
     public IReadOnlyList<string> Hobbies => HobbyCatalog.All;
 
     public async Task<OwnProfileResponse> GetAsync(int userId) => (await repository.GetProfileAsync(userId)).ToOwnProfile();
+
+    public async Task<AccountExportResponse> ExportAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        var data = await repository.GetAccountDataAsync(userId, cancellationToken);
+        return new AccountExportResponse(data.Profile.ToOwnProfile(), data.Groups, data.Memberships,
+            data.Proposals, data.Rsvps, data.Messages, data.Reports);
+    }
+
+    public async Task DeleteAsync(int userId, DeleteAccountRequest request, CancellationToken cancellationToken = default)
+    {
+        var account = await repository.GetProfileAsync(userId, cancellationToken);
+        if (await users.IsLockedOutAsync(account)) throw new CommunityException(CommunityError.Unauthorized, "This account is temporarily locked.");
+        if (!await users.CheckPasswordAsync(account, request.Password))
+        {
+            Ensure(await users.AccessFailedAsync(account));
+            throw new CommunityException(CommunityError.Unauthorized, "Password is incorrect.");
+        }
+        await repository.DeleteAccountAsync(account, cancellationToken);
+        logger.LogInformation("Account deleted for profile {ProfileId}.", userId);
+    }
 
     public async Task<OwnProfileResponse> LoginAsync(LoginRequest request)
     {

@@ -1,5 +1,5 @@
 using BaseWebApp.Server.Data;
-using BaseWebApp.Server.Infrastructure;
+using BaseWebApp.Server.InfrastructureServices;
 using System.Net;
 using System.Diagnostics;
 using System.Security.Cryptography.X509Certificates;

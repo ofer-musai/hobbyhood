@@ -3,7 +3,7 @@ using System.Text;
 using BaseWebApp.Server.Models;
 using Microsoft.AspNetCore.Identity;
 
-namespace BaseWebApp.Server.Infrastructure;
+namespace BaseWebApp.Server.InfrastructureServices;
 
 public sealed class CompromisedPasswordValidator(IConfiguration configuration) : IPasswordValidator<CommunityProfile>
 {

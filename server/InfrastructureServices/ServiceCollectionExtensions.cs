@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-namespace BaseWebApp.Server.Infrastructure;
+namespace BaseWebApp.Server.InfrastructureServices;
 
 public static class ServiceCollectionExtensions
 {
@@ -23,7 +23,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IPasswordHasher<CommunityProfile>, PasswordHasher<CommunityProfile>>();
         services.AddScoped<IProfileRepository, ProfileRepository>();
         services.AddScoped<IGroupRepository, GroupRepository>();
+        services.AddScoped<IModerationRepository, ModerationRepository>();
         services.AddScoped<ProfileService>();
+        services.AddScoped<ModerationService>();
         services.AddScoped<GroupAccess>();
         services.AddScoped<GroupService>();
         services.AddScoped<GroupMeetupService>();

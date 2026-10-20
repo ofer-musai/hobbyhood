@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace BaseWebApp.Server.Infrastructure;
+namespace BaseWebApp.Server.InfrastructureServices;
 
 // Shared by JSON and the database so enum values keep their existing lowercase wire/storage names.
 public static class EnumNames

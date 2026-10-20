@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace BaseWebApp.Server.Infrastructure;
+namespace BaseWebApp.Server.InfrastructureServices;
 
 public sealed class RequestTelemetryMiddleware(RequestDelegate next, ILogger<RequestTelemetryMiddleware> logger)
 {

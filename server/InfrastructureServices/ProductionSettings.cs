@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Mail;
 using Microsoft.Data.Sqlite;
 
-namespace BaseWebApp.Server.Infrastructure;
+namespace BaseWebApp.Server.InfrastructureServices;
 
 public sealed class ProductionSettings
 {

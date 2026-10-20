@@ -22,12 +22,14 @@ Controllers bind HTTP requests, apply authorization/model validation, and handle
 | Module                                                            | Responsibility                                                                                     |
 | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | [Program](../server/Program.cs)                                   | Composition root and middleware order; startup schema initialization and Development seeding.      |
-| [Service registration](../server/Infrastructure/ServiceCollectionExtensions.cs) | DI, JSON enum names, cookies, rate limits.                                           |
-| [Request header check](../server/Infrastructure/CommunityRequestHeaderMiddleware.cs) | `X-Community-Request` protection for mutations.                                 |
-| [Account controller](../server/Controllers/AccountController.cs)  | Login/register/demo/logout, own profile, catalog.                                                  |
+| [Service registration](../server/InfrastructureServices/ServiceCollectionExtensions.cs) | DI, JSON enum names, cookies, rate limits.                                           |
+| [Request header check](../server/InfrastructureServices/CommunityRequestHeaderMiddleware.cs) | `X-Community-Request` protection for mutations.                                 |
+| [Account controller](../server/Controllers/AccountController.cs)  | Authentication, own profile, catalog, personal data export, and account deletion.                    |
+| [Moderation controller](../server/Controllers/ModerationController.cs) | Community reports and administrator report resolution and account suspension.                  |
 | [Groups controller](../server/Controllers/GroupsController.cs)    | Group, membership, meetup, RSVP, and chat HTTP endpoints.                                          |
 | [Exception filter](../server/Filters/CommunityExceptionFilter.cs) | Domain errors to HTTP 400/401/403/404/409.                                                         |
-| [Profile service](../server/Services/ProfileService.cs)           | Authentication, password hashing, profile validation.                                              |
+| [Profile service](../server/Services/ProfileService.cs)           | Authentication, profile validation, safe account export, and password-confirmed deletion.           |
+| [Moderation service](../server/Services/ModerationService.cs)     | Report validation and daily limits, report resolution, suspension and session revocation.           |
 | [Profile mapping](../server/Services/ProfileMapping.cs)           | Public and own profile projections.                                                                |
 | [Group access](../server/Services/GroupAccess.cs)                 | Shared group/member/owner permission checks.                                                       |
 | [Group service](../server/Services/GroupService.cs)               | Search, creation, owner administration, membership approvals.                                      |
@@ -35,6 +37,7 @@ Controllers bind HTTP requests, apply authorization/model validation, and handle
 | [Meetup times](../server/Services/MeetupTimes.cs)                 | Candidate time validation and entity creation.                                                     |
 | [Chat service](../server/Services/GroupChatService.cs)            | Membership access, validation, pagination, deletion permissions.                                   |
 | [Profile repository](../server/Repositories/ProfileRepository.cs) | Account persistence behind [its interface](../server/Repositories/IProfileRepository.cs).          |
+| [Moderation repository](../server/Repositories/ModerationRepository.cs) | Report and moderation subject persistence behind [its interface](../server/Repositories/IModerationRepository.cs). |
 | [Group repository](../server/Repositories/GroupRepository.cs)     | Group persistence/transactions behind [its interface](../server/Repositories/IGroupRepository.cs). |
 | [Group contracts](../server/Contracts/GroupContracts.cs)          | Validated requests and explicit responses.                                                         |
 | [Context](../server/Data/CommunityDbContext.cs)                   | EF tables, foreign keys, indexes, UTC and status-name conventions, concurrency.                    |

@@ -71,7 +71,7 @@ API tests use isolated servers and disposable SQLite databases. Run all API, acc
 - [Architecture](docs/ARCHITECTURE.md)
 - [API reference](docs/API.md)
 - [Client development](client/README.md)
-- [Required client code style](docs/CODE_STYLE.md)
+- [Required server and client code style](docs/CODE_STYLE.md)
 - [Production deployment and launch checklist](docs/PRODUCTION.md)
 - [Database migration, backup, and restore](docs/DATABASE_OPERATIONS.md)
 

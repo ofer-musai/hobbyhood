@@ -1,6 +1,6 @@
 using System.Security.Claims;
 
-namespace BaseWebApp.Server.Infrastructure;
+namespace BaseWebApp.Server.InfrastructureServices;
 
 public static class ClaimsPrincipalExtensions
 {

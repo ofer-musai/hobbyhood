@@ -5,7 +5,7 @@ using BaseWebApp.Server.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-namespace BaseWebApp.Server.Infrastructure;
+namespace BaseWebApp.Server.InfrastructureServices;
 
 public sealed class CommunityUserStore(CommunityDbContext db, IProfileRepository profiles) :
     IUserPasswordStore<CommunityProfile>, IUserEmailStore<CommunityProfile>,

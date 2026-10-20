@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using BaseWebApp.Server.Contracts;
-using BaseWebApp.Server.Infrastructure;
+using BaseWebApp.Server.InfrastructureServices;
 using BaseWebApp.Server.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -12,6 +12,7 @@ using BaseWebApp.Server.Models;
 
 namespace BaseWebApp.Server.Controllers;
 
+/// <summary>Handles authentication, profile settings, account data export, and password-confirmed account deletion.</summary>
 [ApiController, Route("api/community"), Authorize]
 public class AccountController(ProfileService profiles, UserManager<CommunityProfile> users, IWebHostEnvironment environment) : ControllerBase
 {
@@ -25,6 +26,22 @@ public class AccountController(ProfileService profiles, UserManager<CommunityPro
 
     [HttpPut("me")]
     public async Task<IActionResult> Save(ProfileRequest request) => Ok(await profiles.SaveAsync(UserId, request));
+
+    [EnableRateLimiting("auth"), HttpGet("me/export")]
+    public async Task<IActionResult> Export(CancellationToken cancellationToken)
+    {
+        var data = await profiles.ExportAsync(UserId, cancellationToken);
+        Response.Headers.ContentDisposition = "attachment; filename=\"hobbyhood-account.json\"";
+        return Ok(data);
+    }
+
+    [EnableRateLimiting("auth"), HttpDelete("me")]
+    public async Task<IActionResult> Delete(DeleteAccountRequest request, CancellationToken cancellationToken)
+    {
+        await profiles.DeleteAsync(UserId, request, cancellationToken);
+        await HttpContext.SignOutAsync();
+        return NoContent();
+    }
 
     [AllowAnonymous, EnableRateLimiting("auth"), HttpPost("login")]
     public async Task<IActionResult> Login(LoginRequest request) => await SignIn(await profiles.LoginAsync(request));

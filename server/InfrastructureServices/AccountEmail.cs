@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Mail;
 using System.Text.Json;
 
-namespace BaseWebApp.Server.Infrastructure;
+namespace BaseWebApp.Server.InfrastructureServices;
 
 public sealed class AccountEmail(IConfiguration configuration, IWebHostEnvironment environment, ILogger<AccountEmail> logger)
 {

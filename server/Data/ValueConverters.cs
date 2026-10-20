@@ -1,4 +1,4 @@
-using BaseWebApp.Server.Infrastructure;
+using BaseWebApp.Server.InfrastructureServices;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace BaseWebApp.Server.Data;

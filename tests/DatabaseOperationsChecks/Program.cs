@@ -1,5 +1,5 @@
 using BaseWebApp.Server.Data;
-using BaseWebApp.Server.Infrastructure;
+using BaseWebApp.Server.InfrastructureServices;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

@@ -1,8 +1,21 @@
-# Client Code Style
+# Code Style
+
+## Server Code Style
+
+These rules apply to all code under `server/`.
+
+- Follow **Controller -> Service -> Repository -> Database**. Controllers must not inject or use `CommunityDbContext`, execute EF Core queries, mutate tracked entities, or manage database transactions directly.
+- Controllers handle HTTP concerns: request binding, model validation, authorization attributes, rate limits, cookies, headers, and status codes. Delegate business rules and application operations to services.
+- Services own domain validation, permissions, and business workflows. Access application data through repository interfaces; use ASP.NET Core Identity services for password checks and security-stamp updates.
+- Repositories own EF Core queries, persistence, and database transactions. Do not move HTTP concerns into services or repositories.
+- Add a concise XML summary above each controller explaining its responsibility.
+- Preserve existing routes, response shapes, authorization, rate limits, and transactional behavior when refactoring layers. Add targeted regression checks and run the server build and relevant checks.
+
+## Client Code Style
 
 These rules are required for all contributors and coding assistants working anywhere under `client/`, including every subfolder. Reviewers must reject new violations.
 
-## React Components
+### React Components
 
 - Do not store JSX elements, fragments, or mapped JSX lists in local variables such as `const details = (...)`. Render them directly or extract a named component.
 - Declare every React component as a named, PascalCase arrow function at module scope: `const GroupCard = (...) => { ... }`. Do not use function declarations or function expressions for components. Ordinary non-component utilities may remain function declarations.
@@ -27,7 +40,7 @@ const GroupCardContent = ({ group, compact }: ContentProps) => {
 export default GroupCardContent
 ```
 
-## Formatting And Checks
+### Formatting And Checks
 
 Use the client Prettier configuration: four-space indentation, single quotes, no semicolons, and a 120-column print width. Do not manually compress JSX. Prettier wraps long signatures; ESLint requires using a shorter `props` parameter when a signature cannot fit on one line.
 

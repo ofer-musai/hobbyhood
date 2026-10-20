@@ -1,4 +1,4 @@
-namespace BaseWebApp.Server.Infrastructure;
+namespace BaseWebApp.Server.InfrastructureServices;
 
 // Cross-site forms cannot set custom headers, so requiring one blocks CSRF on mutations.
 public class CommunityRequestHeaderMiddleware(RequestDelegate next)

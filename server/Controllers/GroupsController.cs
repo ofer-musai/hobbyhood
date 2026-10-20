@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using BaseWebApp.Server.Contracts;
-using BaseWebApp.Server.Infrastructure;
+using BaseWebApp.Server.InfrastructureServices;
 using BaseWebApp.Server.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

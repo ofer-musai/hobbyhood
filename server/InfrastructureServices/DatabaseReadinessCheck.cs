@@ -2,7 +2,7 @@ using BaseWebApp.Server.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
-namespace BaseWebApp.Server.Infrastructure;
+namespace BaseWebApp.Server.InfrastructureServices;
 
 public sealed class DatabaseReadinessCheck(IServiceScopeFactory scopes, ILogger<DatabaseReadinessCheck> logger) : IHealthCheck
 {

@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
 
-namespace BaseWebApp.Server.Infrastructure;
+namespace BaseWebApp.Server.InfrastructureServices;
 
 public sealed class ProductionExceptionHandler(IProblemDetailsService problems, ILogger<ProductionExceptionHandler> logger) : IExceptionHandler
 {
